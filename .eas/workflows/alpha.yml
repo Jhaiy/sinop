@@ -1,0 +1,12 @@
+name: Alpha (v*.*.*-alpha)
+on:
+  push:
+    tags:
+      - 'v*.*.*-alpha'
+jobs:
+  build_android:
+    name: Build Android APK (preview)
+    type: build
+    params:
+      platform: android
+      profile: preview

@@ -1,0 +1,13 @@
+name: Full release (v*.*.*)
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+      - '!v*.*.*-*' # pre-releases such as -alpha or -beta
+jobs:
+  build_android:
+    name: Build Android (production)
+    type: build
+    params:
+      platform: android
+      profile: production
