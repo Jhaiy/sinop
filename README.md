@@ -1,56 +1,57 @@
-# Welcome to your Expo app 👋
+<p align="center">
+  <img src="assets/images/icon.png" alt="Sinop logo: a coin marked S dropping into a jar" width="128">
+</p>
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+<h1 align="center">Sinop</h1>
 
-## Get started
+<p align="center">
+  <strong>May sinop, may ipon.</strong><br>
+  Spend wisely, and savings follow.
+</p>
 
-1. Install dependencies
+## Overview
 
-   ```bash
-   npm install
-   ```
+Sinop is a personal finance tracker for Android. It helps you spend with care: record what comes in and goes out, save toward your goals, and celebrate progress along the way.
 
-2. Start the app
+It is private by design. Your data stays on your phone, with no account to create and no server to send it to.
 
-   ```bash
-   npx expo start
-   ```
+## Features
 
-In the output, you'll find options to open the app in a
+- **Quick logging:** add income, expenses and money toward a goal, using built-in or your own categories.
+- **Home dashboard:** see your balance, monthly income and expenses, goal progress, and charts of where the money goes.
+- **Budgets:** set a monthly limit per category, see what is left to spend, and get a "Near limit" flag at 80%.
+- **Savings goals:** pick a target and a timeframe, and see how much to save each month.
+- **Milestones:** keep a logging streak, and cheer or share the progress you make.
+- **Search:** look through past income and expenses.
+- **Your way:** light or dark theme, 12 currency symbols (amounts are not converted), a profile photo, and an optional daily reminder at 8 pm.
+- **Export:** save a copy of your data as a JSON file.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+## Built with
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+Expo and React Native, Expo Router, AniUI components styled with Uniwind, and on-device storage through `expo-sqlite`.
 
-## Get a fresh project
-
-When you're ready, run:
+## Run it
 
 ```bash
-npm run reset-project
+npm install
+npx expo start
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Scan the QR code with Expo Go on an Android phone.
 
-### Other setup steps
+## Check it
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+```bash
+npm test
+npx @expo/agent-cli typecheck
+npx @expo/agent-cli lint
+```
 
-## Learn more
+## Mock data
 
-To learn more about developing your project with Expo, look at the following resources:
+Set `USE_MOCK_DATA` to `true` in `src/lib/overrides.ts` to fill a fresh install with sample records. It works in development builds only.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## More
 
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- [ARCHITECTURE.md](ARCHITECTURE.md): how the code is laid out
+- [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md): plan, assumptions and progress

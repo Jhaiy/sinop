@@ -9,7 +9,14 @@
       "@/assets/*": [
         "./assets/*"
       ]
-    }
+    },
+    "types": [
+      "jest"
+    ],
+    "customConditions": [
+      "react-native-legacy-deep-imports",
+      "react-native"
+    ]
   },
   "include": [
     "**/*.ts",
