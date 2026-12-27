@@ -1,0 +1,27 @@
+/* global jest */
+// In-memory stand-ins for the native modules the screens use.
+const mockStorage = new Map();
+globalThis.mockStorage = mockStorage;
+
+jest.mock('expo-sqlite/kv-store', () => ({
+  __esModule: true,
+  default: {
+    getItemSync: (key) => globalThis.mockStorage.get(key) ?? null,
+    setItemSync: (key, value) => void globalThis.mockStorage.set(key, value),
+  },
+}));
+
+jest.mock('uniwind', () => ({ Uniwind: { setTheme: jest.fn() } }));
+jest.mock('react-native-worklets', () => require('react-native-worklets/src/mock'));
+jest.mock('react-native-reanimated', () => require('react-native-reanimated/mock'));
+
+// The charts draw with Skia, which needs a device. Tests check the numbers around them.
+function mockChart(testID) {
+  const { View } = require('react-native');
+  const Chart = () => <View testID={testID} />;
+  return { AreaChart: Chart, BarChart: Chart, PieChart: Chart, RadialChart: Chart };
+}
+jest.mock('@/components/ui/area-chart', () => mockChart('area-chart'));
+jest.mock('@/components/ui/bar-chart', () => mockChart('bar-chart'));
+jest.mock('@/components/ui/pie-chart', () => mockChart('pie-chart'));
+jest.mock('@/components/ui/radial-chart', () => mockChart('radial-chart'));
