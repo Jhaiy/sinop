@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { FormButtons, FormError, useSave } from '@/components/form';
-import { Bubble, Card, Choice, Field, Screen, ScreenTitle, Txt } from '@/components/parts';
+import { Card, Choice, Field, Label, Screen, ScreenTitle, Txt } from '@/components/parts';
+import { Icon } from '@/components/icons';
+import { useThemeColors } from '@/components/ui/theme-provider';
 import { currencySymbol, formatMoney, monthlyNeeded, toCents } from '@/lib/finance';
 import { addGoal, useSavedData } from '@/lib/store';
 import { showToast } from '@/lib/toast';
@@ -25,6 +27,7 @@ export default function GoalScreen() {
   const [icon, setIcon] = useState(GOAL_ICONS[0].icon);
   const [months, setMonths] = useState(6);
   const { error, save } = useSave();
+  const colors = useThemeColors();
 
   const money = (cents: number) => formatMoney(cents, settings.currency);
   const symbol = currencySymbol(settings.currency);
@@ -44,21 +47,27 @@ export default function GoalScreen() {
 
   return (
     <Screen
-      footer={
-        <FormButtons saveLabel="Save goal" onSave={submit} />
-      }>
+      footer={<FormButtons soft saveLabel="Save goal" onSave={submit} />}>
       <ScreenTitle title="New goal" />
       <Field label="Goal name" placeholder="e.g. Japan trip" maxLength={24} value={name} onChangeText={setName} />
-      <Field label="Target amount" suffix={symbol} keyboardType="decimal-pad" placeholder="0" maxLength={12} value={target} onChangeText={setTarget} />
+      <Field label="Target amount" suffix={symbol} size="lg" className="min-h-16" style={{ fontSize: 28, fontFamily: 'Geist_700Bold' }} keyboardType="decimal-pad" placeholder="0" maxLength={12} value={target} onChangeText={setTarget} />
       <Field label="Saved so far" suffix={symbol} keyboardType="decimal-pad" placeholder="0" maxLength={12} value={alreadySaved} onChangeText={setAlreadySaved} />
       <FormError message={error} />
-      <Txt weight="500">Icon</Txt>
-      <View className="flex-row flex-wrap">
+      <Label>Icon</Label>
+      <View className="flex-row justify-between">
         {GOAL_ICONS.map((choice) => (
-          <Bubble key={choice.label} label={choice.label} icon={choice.icon} hideLabel selected={icon === choice.icon} onPress={() => setIcon(choice.icon)} />
+          <Pressable
+            key={choice.label}
+            accessibilityRole="button"
+            accessibilityLabel={choice.label}
+            accessibilityState={{ selected: icon === choice.icon }}
+            onPress={() => setIcon(choice.icon)}
+            className={`h-[52px] w-[52px] items-center justify-center rounded-full border ${icon === choice.icon ? 'border-primary bg-primary' : 'border-border bg-muted'}`}>
+            <Icon name={choice.icon} color={icon === choice.icon ? colors.primaryForeground : colors.foreground} />
+          </Pressable>
         ))}
       </View>
-      <Txt weight="500">Reach it in</Txt>
+      <Label>Reach it in</Label>
       <View className="flex-row gap-2">
         {TIMEFRAMES.map((option) => (
           <Choice key={option} label={`${option} months`} selected={months === option} onPress={() => setMonths(option)} />

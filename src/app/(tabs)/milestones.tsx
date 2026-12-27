@@ -1,11 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { Check, Flame, Share2, Trophy } from 'lucide-react-native';
 import { useState } from 'react';
-import { Share, View } from 'react-native';
+import { Pressable, Share, View } from 'react-native';
 
+import { Bars } from '@/components/bars';
 import { Card, ProgressBar, Screen, ScreenTitle, TransactionRow, Txt } from '@/components/parts';
-import { BarChart } from '@/components/ui/bar-chart';
-import { Button } from '@/components/ui/button';
 import { SearchBar } from '@/components/ui/search-bar';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { useThemeColors } from '@/components/ui/theme-provider';
@@ -23,12 +22,12 @@ const TABS: { value: Tab; label: string }[] = [
 ];
 const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
-type Post = { key: string; when: string; title: string; text: string; percent: number };
+type Post = { key: string; when: string; title: string; text: string; percent: number; compare?: boolean };
 
 function describe(milestone: Milestone, goals: Goal[], money: (cents: number) => string): Post {
   switch (milestone.type) {
     case 'spentLess':
-      return { key: milestone.type, when: 'This month', title: 'You spent less this month', text: `Spending is down ${milestone.percent}% on the same days last month.`, percent: 100 - milestone.percent };
+      return { key: milestone.type, when: 'This month', title: 'You spent less this month', text: `Spending is down ${milestone.percent}% on the same days last month.`, percent: 100 - milestone.percent, compare: true };
     case 'budgetKept':
       return { key: milestone.type, when: 'Last week', title: 'Budget kept', text: 'You finished the week under budget.', percent: milestone.percentUsed };
     case 'streak':
@@ -53,8 +52,8 @@ function MilestoneCard({ post }: { post: Post }) {
   return (
     <Card>
       <View className="flex-row items-center gap-3">
-        <View className="h-10 w-10 items-center justify-center rounded-full bg-muted">
-          <Trophy size={18} color={colors.foreground} />
+        <View className="h-10 w-10 items-center justify-center rounded-full bg-primary">
+          <Trophy size={20} color={colors.primaryForeground} />
         </View>
         <View>
           <Txt weight="600" className="text-sm">
@@ -63,31 +62,58 @@ function MilestoneCard({ post }: { post: Post }) {
           <Txt className="text-xs text-muted-foreground">{post.when}</Txt>
         </View>
       </View>
-      <Txt weight="700" className="text-lg">
-        {post.title}
-      </Txt>
-      <Txt className="text-sm text-muted-foreground">{post.text}</Txt>
-      <ProgressBar percent={post.percent} />
-      <View className="flex-row gap-2">
-        <Button
-          variant={cheered ? 'default' : 'outline'}
-          size="sm"
-          className="flex-1"
-          accessibilityState={{ selected: cheered }}
-          icon={<Check size={16} color={cheered ? colors.primaryForeground : colors.foreground} />}
-          onPress={() => setCheered(!cheered)}>
-          {cheered ? 'Cheered' : 'Cheer'}
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          className="flex-1"
-          icon={<Share2 size={16} color={colors.foreground} />}
-          onPress={() => void Share.share({ message: `${post.title}. ${post.text} (Sinop)` })}>
-          Share
-        </Button>
+      <View className="gap-1">
+        <Txt weight="700" className="text-[17px]" accessibilityRole="header">
+          {post.title}
+        </Txt>
+        <Txt className="text-[13px] text-muted-foreground">{post.text}</Txt>
+      </View>
+      {post.compare ? (
+        <View className="gap-1.5">
+          {[
+            { label: 'Last month', width: 100, fill: 'bg-border' },
+            { label: 'This month', width: post.percent, fill: 'bg-primary' },
+          ].map((bar) => (
+            <View key={bar.label} className="flex-row items-center gap-2.5">
+              <Txt className="w-20 text-xs text-muted-foreground">{bar.label}</Txt>
+              <View className="flex-1">
+                <View className={`h-3.5 rounded ${bar.fill}`} style={{ width: `${bar.width}%` }} />
+              </View>
+            </View>
+          ))}
+        </View>
+      ) : (
+        <ProgressBar percent={post.percent} />
+      )}
+      <View className="flex-row justify-between border-t border-border pt-1">
+        <PostAction
+          label={cheered ? 'Cheered' : 'Cheer'}
+          selected={cheered}
+          icon={<Check size={18} color={cheered ? colors.foreground : colors.mutedForeground} />}
+          onPress={() => setCheered(!cheered)}
+        />
+        <PostAction
+          label="Share"
+          icon={<Share2 size={18} color={colors.mutedForeground} />}
+          onPress={() => void Share.share({ message: `${post.title}. ${post.text} (Sinop)` })}
+        />
       </View>
     </Card>
+  );
+}
+
+function PostAction({ label, icon, selected, onPress }: { label: string; icon: React.ReactNode; selected?: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      className="min-h-11 flex-row items-center gap-2 rounded-lg px-3 active:opacity-80">
+      {icon}
+      <Txt weight={selected ? '600' : '500'} className={selected ? 'text-[13px]' : 'text-[13px] text-muted-foreground'}>
+        {label}
+      </Txt>
+    </Pressable>
   );
 }
 
@@ -149,17 +175,23 @@ function Ledger({ kind }: { kind: Kind }) {
   return (
     <>
       <Card>
-        <Txt className="text-sm text-muted-foreground">{`Total ${noun} this month`}</Txt>
+        <Txt className="text-xs text-muted-foreground">{`Total ${noun} this month`}</Txt>
         <Txt weight="700" className="text-2xl">
           {formatMoney(totalOf(month), settings.currency)}
         </Txt>
         {change !== null && <Txt className="text-xs text-muted-foreground">{`${change > 0 ? '+' : ''}${change}% against last month`}</Txt>}
-        <BarChart
-          height={140}
-          data={flowSeries(ofKind, '6months', today).map((p) => ({ label: p.label, value: (p.incomeCents + p.expenseCents) / 100 }))}
-        />
+        <View className="mt-2">
+          <Bars
+            height={64}
+            groups={flowSeries(ofKind, '6months', today).map((p, i) => ({
+              label: p.label,
+              values: [{ value: p.incomeCents + p.expenseCents, className: i === 5 ? 'bg-primary' : 'bg-border' }],
+            }))}
+          />
+        </View>
       </Card>
       <SearchBar
+        className="flex-1 rounded-xl border border-border"
         value={query}
         onChangeText={setQuery}
         placeholder={kind === 'income' ? 'Search income' : 'Search expenses'}

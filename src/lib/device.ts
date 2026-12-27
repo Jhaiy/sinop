@@ -5,6 +5,7 @@ import * as ImagePicker from 'expo-image-picker';
 import * as Notifications from 'expo-notifications';
 import * as Sharing from 'expo-sharing';
 
+import { syncPaydayNotifications } from './paydays';
 import { getAllData, getSettings, saveSettings } from './store';
 import { showToast } from './toast';
 
@@ -40,6 +41,8 @@ export async function choosePhoto(): Promise<void> {
 /** Turns the daily reminder on or off. Returns a message when it could not be turned on. */
 export async function setReminder(on: boolean): Promise<string> {
   await Notifications.cancelAllScheduledNotificationsAsync();
+  // That also dropped the payday notifications.
+  void syncPaydayNotifications();
   if (!on) {
     saveSettings({ remind: false });
     showToast({ state: 'info', title: 'Reminder off' });

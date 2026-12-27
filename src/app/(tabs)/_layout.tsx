@@ -2,7 +2,7 @@ import { Tabs } from 'expo-router';
 import { ChartPie, House, Plus, Trophy, User, type LucideIcon } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { QuickAddMenu } from '@/components/quick-add';
@@ -23,11 +23,11 @@ function AddIcon({ open }: { open: boolean }) {
   const colors = useThemeColors();
   const turn = useSharedValue(0);
   useEffect(() => {
-    turn.set(withSpring(open ? 45 : 0));
+    turn.set(withTiming(open ? 45 : 0, { duration: 200 }));
   }, [open, turn]);
   const turning = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.get()}deg` }] }));
   return (
-    <View className="h-12 w-12 items-center justify-center rounded-full bg-primary">
+    <View className="h-[52px] w-[52px] items-center justify-center rounded-full bg-primary">
       <Animated.View style={turning}>
         <Plus color={colors.primaryForeground} />
       </Animated.View>
@@ -50,7 +50,12 @@ function BottomBar({ state, navigateToTab }: TabBarProps) {
         key={route.key}
         active={active}
         accessibilityLabel={label}
-        icon={<TabIcon color={active ? colors.foreground : colors.mutedForeground} size={24} />}
+        icon={
+          // The current tab sits on a round grey patch.
+          <View className={active ? 'h-12 w-12 items-center justify-center rounded-full bg-border' : 'h-12 w-12 items-center justify-center'}>
+            <TabIcon color={active ? colors.foreground : colors.mutedForeground} size={24} />
+          </View>
+        }
         onPress={() => {
           setMenuOpen(false);
           navigateToTab(route.key);

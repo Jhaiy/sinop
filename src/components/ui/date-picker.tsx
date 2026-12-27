@@ -35,7 +35,7 @@ function PickerShell({ open, onClose, children }: { open: boolean; onClose: () =
 function TriggerButton({ label, hasValue, className, onPress }: { label: string; hasValue: boolean; className?: string; onPress: () => void }) {
   const colors = useThemeColors();
   return (
-    <Pressable className={cn("flex-row items-center rounded-md border border-input bg-background px-4 min-h-12", className)} onPress={onPress} accessible={true} accessibilityRole="button">
+    <Pressable className={cn("flex-row items-center rounded-xl border border-input bg-muted px-3.5 min-h-12", className)} onPress={onPress} accessible={true} accessibilityRole="button">
       <Text className={cn("flex-1 text-base", hasValue ? "text-foreground" : "text-muted-foreground")}>{label}</Text>
       <CalendarIcon size={16} color={colors.mutedForeground} />
     </Pressable>

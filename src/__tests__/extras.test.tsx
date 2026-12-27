@@ -111,6 +111,6 @@ describe('export data', () => {
     const [uri] = jest.mocked(Sharing.shareAsync).mock.calls[0];
     const exported = JSON.parse(mockFiles.get(uri)!);
     expect(exported.transactions).toHaveLength(1);
-    expect(Object.keys(exported).sort()).toEqual(['budgets', 'categories', 'goalEntries', 'goals', 'settings', 'transactions']);
+    expect(Object.keys(exported).sort()).toEqual(['automations', 'budgets', 'categories', 'goalEntries', 'goals', 'settings', 'transactions']);
   });
 });

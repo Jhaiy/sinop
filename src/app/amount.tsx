@@ -1,9 +1,11 @@
 // Corrects the current balance, or what is left to spend this month.
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
+import { TextInput } from 'react-native';
 
 import { FormButtons, FormError, useSave } from '@/components/form';
-import { Field, Screen, ScreenTitle, Txt } from '@/components/parts';
+import { Card, Label, Screen, ScreenTitle, Txt } from '@/components/parts';
+import { useThemeColors } from '@/components/ui/theme-provider';
 import { currencySymbol, inMonth, leftToSpend, toCents, toDateKey, totals } from '@/lib/finance';
 import { saveSettings, useSavedData } from '@/lib/store';
 import { showToast } from '@/lib/toast';
@@ -24,6 +26,7 @@ export default function AmountScreen() {
     )
   );
   const { error, save } = useSave();
+  const colors = useThemeColors();
   const label = isLeft ? 'Left to spend this month' : 'Current balance';
 
   function submit() {
@@ -39,19 +42,24 @@ export default function AmountScreen() {
 
   return (
     <Screen footer={<FormButtons saveLabel={isLeft ? 'Save amount' : 'Save balance'} onSave={submit} />}>
-      <ScreenTitle title={isLeft ? 'Edit left to spend' : 'Edit balance'} />
-      <Field
-        label={label}
-        suffix={currencySymbol(settings.currency)}
-        size="lg"
-        keyboardType="decimal-pad"
-        placeholder="0"
-        maxLength={12}
-        value={amount}
-        onChangeText={setAmount}
-      />
+      <ScreenTitle plain title={isLeft ? 'Edit left to spend' : 'Edit balance'} />
+      <Card className="items-center py-6">
+        <Label>{`${label} (${currencySymbol(settings.currency)})`}</Label>
+        <TextInput
+          accessibilityLabel={label}
+          className="w-full p-0 text-center text-[40px] text-foreground"
+          style={{ fontFamily: 'Geist_600SemiBold' }}
+          keyboardType="decimal-pad"
+          placeholder="0"
+          placeholderTextColor={colors.mutedForeground}
+          cursorColor={colors.foreground}
+          maxLength={12}
+          value={amount}
+          onChangeText={setAmount}
+        />
+      </Card>
       <FormError message={error} />
-      <Txt className="text-muted-foreground">
+      <Txt className="text-[13px] text-muted-foreground">
         {isLeft
           ? 'Your monthly limit changes to match. What you have already spent stays the same.'
           : 'Set this to match your bank or wallet. Your past transactions stay the same.'}

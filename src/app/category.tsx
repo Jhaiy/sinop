@@ -1,10 +1,10 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { FormButtons, FormError, useSave } from '@/components/form';
 import { Icon } from '@/components/icons';
-import { Bubble, Field, Screen, ScreenTitle, Txt } from '@/components/parts';
+import { Field, Label, Screen, ScreenTitle, Txt } from '@/components/parts';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { useThemeColors } from '@/components/ui/theme-provider';
 import { addCategory, deleteCategory, updateCategory, useSavedData, type Kind } from '@/lib/store';
@@ -58,22 +58,31 @@ export default function CategoryScreen() {
   }
 
   return (
-    <Screen footer={<FormButtons saveLabel="Save category" onSave={submit} deleteLabel="category" onDelete={editing && remove} />}>
+    <Screen footer={<FormButtons soft saveLabel="Save category" onSave={submit} deleteLabel="category" onDelete={editing && remove} />}>
       <ScreenTitle title={editing ? 'Edit category' : 'New category'} />
       {/* An existing category keeps its type, so its transactions stay on the right side. */}
       {!editing && <SegmentedControl<Kind> options={KINDS} value={kind} onValueChange={changeKind} />}
       <View className="items-center gap-2 py-2">
-        <View className="h-20 w-20 items-center justify-center rounded-full bg-muted">
-          <Icon name={icon} color={colors.foreground} size={32} />
+        <View className="h-20 w-20 items-center justify-center rounded-full bg-primary">
+          <Icon name={icon} color={colors.primaryForeground} size={34} />
         </View>
         <Txt weight="600">{name.trim() || 'Category name'}</Txt>
       </View>
       <Field label="Name" placeholder={kind === 'income' ? 'e.g. Bonus' : 'e.g. Coffee'} maxLength={16} value={name} onChangeText={setName} />
       <FormError message={error} />
-      <Txt weight="500">Choose an icon</Txt>
+      <Label>Choose an icon</Label>
       <View className="flex-row flex-wrap">
         {ICON_CHOICES[kind].map((choice) => (
-          <Bubble key={choice} label={choice} icon={choice} hideLabel selected={icon === choice} onPress={() => setIcon(choice)} />
+          <View key={choice} className="w-1/5 items-center py-1">
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={choice}
+              accessibilityState={{ selected: icon === choice }}
+              onPress={() => setIcon(choice)}
+              className={`h-[52px] w-[52px] items-center justify-center rounded-full border ${icon === choice ? 'border-primary bg-primary' : 'border-border bg-muted'}`}>
+              <Icon name={choice} color={icon === choice ? colors.primaryForeground : colors.foreground} />
+            </Pressable>
+          </View>
         ))}
       </View>
     </Screen>

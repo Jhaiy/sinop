@@ -4,6 +4,7 @@
 import Storage from 'expo-sqlite/kv-store';
 import { useSyncExternalStore } from 'react';
 
+import { addDays, dueDates } from './finance';
 import { MOCK_DATA, USE_MOCK_DATA } from './overrides';
 
 export type Kind = 'expense' | 'income';
@@ -21,6 +22,9 @@ export type Settings = {
   /** What the user's correction adds to the balance worked out from transactions. */
   balanceAdjustmentCents: number;
   onboarded: boolean;
+  /** The folder backups are written to, and the name this install uses there. */
+  backupDir?: string;
+  backupId?: string;
 };
 export type Category = { id: string; kind: Kind; name: string; icon: string };
 /** `date` is a local calendar day, 'YYYY-MM-DD'. */
@@ -28,6 +32,18 @@ export type Transaction = { id: string; kind: Kind; amountCents: number; categor
 export type Goal = { id: string; name: string; icon: string; targetCents: number; startingCents: number; months: number };
 export type GoalEntry = { id: string; goalId: string; amountCents: number; date: string };
 export type Budget = { categoryId: string; limitCents: number; warnPercent?: number };
+/** Income added on each payday. Paydays up to `doneThrough` are already dealt with. */
+export type Automation = {
+  id: string;
+  categoryId: string;
+  amountCents: number;
+  frequency: PayFrequency;
+  /** One day, or two when paid twice a month. */
+  dates: string[];
+  askFirst: boolean;
+  on: boolean;
+  doneThrough: string;
+};
 
 const DEFAULT_SETTINGS: Settings = {
   name: '',
@@ -44,7 +60,7 @@ const DEFAULT_SETTINGS: Settings = {
 const DEFAULT_CATEGORIES: Category[] = [
   { id: 'food', kind: 'expense', name: 'Food', icon: 'utensils' },
   { id: 'transport', kind: 'expense', name: 'Transport', icon: 'car' },
-  { id: 'bills', kind: 'expense', name: 'Bills', icon: 'zap' },
+  { id: 'bills', kind: 'expense', name: 'Bills', icon: 'receipt' },
   { id: 'shopping', kind: 'expense', name: 'Shopping', icon: 'shopping-bag' },
   { id: 'health', kind: 'expense', name: 'Health', icon: 'heart-pulse' },
   { id: 'other', kind: 'expense', name: 'Other', icon: 'ellipsis' },
@@ -63,6 +79,7 @@ const KEYS = {
   goals: 'sinop.goals',
   goalEntries: 'sinop.goalEntries',
   budgets: 'sinop.budgets',
+  automations: 'sinop.automations',
 } as const;
 
 const useMock = USE_MOCK_DATA && __DEV__;
@@ -150,7 +167,7 @@ export function updateCategory(id: string, changes: { name: string; icon: string
   return updated;
 }
 
-/** Removes the category and its budget. Its transactions stay and show as "Uncategorised". */
+/** Removes the category, its budget and its automations. Its transactions stay and show as "Uncategorised". */
 export function deleteCategory(id: string): void {
   const categories = getCategories();
   const current = categories.find((c) => c.id === id);
@@ -158,6 +175,10 @@ export function deleteCategory(id: string): void {
   if (categories.filter((c) => c.kind === current.kind).length === 1) throw new Error('Keep at least one category');
   write(KEYS.categories, categories.filter((c) => c.id !== id), `deleted category ${id}`);
   deleteBudget(id);
+  const automations = getAutomations();
+  if (automations.some((a) => a.categoryId === id)) {
+    write(KEYS.automations, automations.filter((a) => a.categoryId !== id), `deleted automations for category ${id}`);
+  }
 }
 
 /** Makes the categories picked during onboarding the expense categories. "Other" always stays. */
@@ -221,6 +242,81 @@ export function saveBudget(budget: Budget, replacing?: string): void {
   write(KEYS.budgets, [...others, budget], `saved budget for category ${budget.categoryId}`);
 }
 
+export function getAutomations(): Automation[] {
+  return read(KEYS.automations, useMock ? MOCK_DATA.automations : []);
+}
+
+/** The later of the two, so a payday is never added twice. */
+function later(a: string, b: string): string {
+  return a > b ? a : b;
+}
+
+/** Adds an automation, or changes the one with `id`. Paydays before `today` are never filled in. */
+export function saveAutomation(input: Omit<Automation, 'id' | 'on' | 'doneThrough'>, today: string, id?: string): Automation {
+  requireAmount(input.amountCents);
+  if (!getCategories().some((c) => c.id === input.categoryId && c.kind === 'income')) throw new Error('Choose an income type');
+  const dates = input.dates.slice(0, input.frequency === 'twiceMonthly' ? 2 : 1);
+  if (dates.length === 2 && dates[0].slice(8) === dates[1].slice(8)) throw new Error('Choose two different days');
+
+  const automations = getAutomations();
+  const current = automations.find((a) => a.id === id);
+  const yesterday = addDays(today, -1);
+  const changes = { ...input, dates };
+  if (!current) return append(KEYS.automations, automations, { ...changes, on: true, doneThrough: yesterday }, 'automation');
+  const updated = { ...current, ...changes, doneThrough: later(current.doneThrough, yesterday) };
+  write(KEYS.automations, automations.map((a) => (a.id === id ? updated : a)), `updated automation ${id}`);
+  return updated;
+}
+
+function changeAutomation(id: string, change: (current: Automation) => Partial<Automation>, action: string): void {
+  write(KEYS.automations, getAutomations().map((a) => (a.id === id ? { ...a, ...change(a) } : a)), `${action} automation ${id}`);
+}
+
+/** Turning one back on does not fill in what it missed. */
+export function setAutomationOn(id: string, on: boolean, today: string): void {
+  changeAutomation(id, (a) => ({ on, doneThrough: on ? later(a.doneThrough, addDays(today, -1)) : a.doneThrough }), on ? 'resumed' : 'paused');
+}
+
+export function deleteAutomation(id: string): void {
+  write(KEYS.automations, getAutomations().filter((a) => a.id !== id), `deleted automation ${id}`);
+}
+
+/** The id ties a transaction to its payday, so an interrupted run cannot add it twice. */
+function addPayday(automationId: string, day: string, transaction: Omit<Transaction, 'id'>): Transaction {
+  requireAmount(transaction.amountCents);
+  const transactions = getTransactions();
+  const id = `auto-${automationId}-${day}`;
+  const existing = transactions.find((t) => t.id === id);
+  if (existing) return existing;
+  const saved = { ...transaction, id };
+  write(KEYS.transactions, [...transactions, saved], `added transaction ${id}`);
+  return saved;
+}
+
+/** Records a payment the user was asked about. */
+export function confirmAutomation(id: string, day: string, transaction: Omit<Transaction, 'id'>): void {
+  addPayday(id, day, transaction);
+  changeAutomation(id, (a) => ({ doneThrough: later(a.doneThrough, day) }), 'confirmed');
+}
+
+export function skipAutomation(id: string, day: string): void {
+  changeAutomation(id, (a) => ({ doneThrough: later(a.doneThrough, day) }), 'skipped');
+}
+
+/** Adds every payment that has come due and does not need asking. Returns what it added. */
+export function runAutomations(today: string): Transaction[] {
+  return getAutomations()
+    .filter((a) => a.on && !a.askFirst)
+    .flatMap((a) => {
+      const due = dueDates(a, a.doneThrough, today);
+      const added = due.map((date) =>
+        addPayday(a.id, date, { kind: 'income', amountCents: a.amountCents, categoryId: a.categoryId, date, note: '' })
+      );
+      if (due.length) changeAutomation(a.id, () => ({ doneThrough: today }), 'ran');
+      return added;
+    });
+}
+
 // Screens subscribe to one snapshot of everything, rebuilt after each write.
 export type SavedData = {
   settings: Settings;
@@ -229,6 +325,7 @@ export type SavedData = {
   goals: Goal[];
   goalEntries: GoalEntry[];
   budgets: Budget[];
+  automations: Automation[];
 };
 
 let snapshot: SavedData | null = null;
@@ -247,8 +344,26 @@ function getSnapshot(): SavedData {
     goals: getGoals(),
     goalEntries: getGoalEntries(),
     budgets: getBudgets(),
+    automations: getAutomations(),
   };
   return snapshot;
+}
+
+/** True until something worth keeping has been added. */
+export function isEmpty(): boolean {
+  return [getTransactions(), getGoals(), getGoalEntries(), getBudgets(), getAutomations()].every((list) => !list.length);
+}
+
+/** Replaces everything with a backup. The reminder has to be turned on again, as the phone forgot it. */
+export function restoreData(data: SavedData): void {
+  const { photoUri } = getSettings();
+  write(KEYS.categories, data.categories, 'restored categories');
+  write(KEYS.transactions, data.transactions, 'restored transactions');
+  write(KEYS.goals, data.goals, 'restored goals');
+  write(KEYS.goalEntries, data.goalEntries, 'restored goal entries');
+  write(KEYS.budgets, data.budgets, 'restored budgets');
+  write(KEYS.automations, data.automations, 'restored automations');
+  write(KEYS.settings, { ...data.settings, photoUri, remind: false }, 'restored settings');
 }
 
 /** Everything saved, for export. */

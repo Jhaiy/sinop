@@ -18,13 +18,13 @@ export default function CurrencyScreen() {
 
   return (
     <Screen footer={<FormButtons saveLabel={`Use ${chosen}`} onSave={apply} />}>
-      <ScreenTitle title="Currency" />
+      <ScreenTitle plain title="Currency" />
       <Card>
-        <Txt className="text-sm text-muted-foreground">Amounts will look like this</Txt>
-        <Txt weight="700" className="text-2xl">
+        <Txt className="text-xs text-muted-foreground">Amounts will look like this</Txt>
+        <Txt weight="700" className="text-3xl">
           {formatMoney(123400, chosen)}
         </Txt>
-        <Txt className="text-sm text-muted-foreground">Changes the symbol only. Amounts are not converted.</Txt>
+        <Txt className="text-xs text-muted-foreground">Changes the symbol only. Amounts are not converted.</Txt>
       </Card>
       <CurrencyList selected={chosen} onSelect={setChosen} />
     </Screen>

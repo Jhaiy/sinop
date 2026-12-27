@@ -2,18 +2,50 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { Minus, Plus } from 'lucide-react-native';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
 
 import { FormButtons, FormError, useSave } from '@/components/form';
-import { Bubble, Choice, Field, Screen, ScreenTitle, Txt } from '@/components/parts';
-import { Button } from '@/components/ui/button';
+import { Card, Choice, Label, Screen, ScreenTitle, Txt } from '@/components/parts';
+import { Icon } from '@/components/icons';
 import { useThemeColors } from '@/components/ui/theme-provider';
 import { currencySymbol, toCents } from '@/lib/finance';
-import { deleteBudget, saveBudget, useSavedData } from '@/lib/store';
+import { deleteBudget, saveBudget, useSavedData, type Category } from '@/lib/store';
 import { showToast } from '@/lib/toast';
+import { cn } from '@/lib/utils';
 
 const WARN_LEVELS = [75, 90, 100];
 const STEP_CENTS = 5000;
+
+function CategoryTile({ category, selected, onPress }: { category: Category; selected: boolean; onPress: () => void }) {
+  const colors = useThemeColors();
+  return (
+    <View className="w-1/4 p-1">
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={category.name}
+        accessibilityState={{ selected }}
+        onPress={onPress}
+        className={cn('h-[72px] items-center justify-center gap-1.5 rounded-xl border px-1', selected ? 'border-primary bg-primary' : 'border-border bg-muted')}>
+        <Icon name={category.icon} color={selected ? colors.primaryForeground : colors.foreground} />
+        <Txt weight="600" numberOfLines={1} className={cn('text-[13px]', selected && 'text-primary-foreground')}>
+          {category.name}
+        </Txt>
+      </Pressable>
+    </View>
+  );
+}
+
+function StepButton({ label, icon, onPress }: { label: string; icon: React.ReactNode; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      className="h-[52px] w-[52px] items-center justify-center rounded-full border border-border bg-muted active:opacity-80">
+      {icon}
+    </Pressable>
+  );
+}
 
 export default function BudgetScreen() {
   const params = useLocalSearchParams<{ category?: string }>();
@@ -46,27 +78,41 @@ export default function BudgetScreen() {
 
   return (
     <Screen footer={<FormButtons saveLabel="Save budget" onSave={submit} deleteLabel="budget" onDelete={editing && remove} />}>
-      <ScreenTitle title={editing ? 'Edit budget' : 'New budget'} />
-      <Txt weight="500">Category</Txt>
-      <View className="flex-row flex-wrap">
+      <ScreenTitle plain title={editing ? 'Edit budget' : 'New budget'} />
+      <Label>Category</Label>
+      <View className="-m-1 flex-row flex-wrap">
         {options.map((c) => (
-          <Bubble key={c.id} label={c.name} icon={c.icon} selected={c.id === categoryId} onPress={() => setCategoryId(c.id)} />
+          <CategoryTile key={c.id} category={c} selected={c.id === categoryId} onPress={() => setCategoryId(c.id)} />
         ))}
       </View>
-      <Field label="Monthly limit" suffix={currencySymbol(settings.currency)} keyboardType="decimal-pad" placeholder="0" maxLength={12} value={limit} onChangeText={setLimit} />
-      <View className="flex-row gap-2">
-        <Button variant="outline" className="flex-1" accessibilityLabel="Lower by 50" icon={<Minus size={18} color={colors.foreground} />} onPress={() => step(-STEP_CENTS)} />
-        <Button variant="outline" className="flex-1" accessibilityLabel="Raise by 50" icon={<Plus size={18} color={colors.foreground} />} onPress={() => step(STEP_CENTS)} />
-      </View>
+      <Card className="items-center gap-2.5">
+        <Label>{`Monthly limit (${currencySymbol(settings.currency)})`}</Label>
+        <View className="w-full flex-row items-center gap-3">
+          <StepButton label="Lower by 50" icon={<Minus size={22} color={colors.foreground} />} onPress={() => step(-STEP_CENTS)} />
+          <TextInput
+            accessibilityLabel="Monthly limit"
+            className="min-w-0 flex-1 p-0 text-center text-4xl text-foreground"
+            style={{ fontFamily: 'Geist_700Bold' }}
+            keyboardType="decimal-pad"
+            placeholder="0"
+            placeholderTextColor={colors.mutedForeground}
+            cursorColor={colors.foreground}
+            maxLength={12}
+            value={limit}
+            onChangeText={setLimit}
+          />
+          <StepButton label="Raise by 50" icon={<Plus size={22} color={colors.foreground} />} onPress={() => step(STEP_CENTS)} />
+        </View>
+      </Card>
       <FormError message={error} />
-      <Txt weight="500">Warn me when I have used</Txt>
+      <Label>Warn me when I have used</Label>
       <View className="flex-row gap-2">
         {WARN_LEVELS.map((level) => (
           <Choice key={level} label={`${level}%`} selected={warnPercent === level} onPress={() => setWarnPercent(level)} />
         ))}
       </View>
       <Pressable accessibilityRole="link" className="min-h-12 justify-center" onPress={() => router.push('/categories')}>
-        <Txt weight="600" className="text-sm">
+        <Txt className="text-[13px] underline">
           Edit categories
         </Txt>
       </Pressable>

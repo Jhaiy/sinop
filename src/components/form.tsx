@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { Trash2 } from 'lucide-react-native';
 import { useState } from 'react';
 
+import { cn } from '@/lib/utils';
 import { Txt } from './parts';
 import { Button } from './ui/button';
 import { useThemeColors } from './ui/theme-provider';
@@ -44,6 +45,7 @@ function DeleteButton({ label, onDelete }: { label: string; onDelete: () => void
   return (
     <Button
       variant="outline"
+      className="min-h-[52px] min-w-[52px]"
       accessibilityLabel={confirming ? `Tap again to delete this ${label}` : `Delete ${label}`}
       icon={<Trash2 size={18} color={colors.foreground} />}
       onPress={() => (confirming ? onDelete() : setConfirming(true))}>
@@ -52,19 +54,21 @@ function DeleteButton({ label, onDelete }: { label: string; onDelete: () => void
   );
 }
 
-export function FormButtons({ saveLabel, onSave, deleteLabel, onDelete }: {
+export function FormButtons({ saveLabel, onSave, deleteLabel, onDelete, soft }: {
   saveLabel: string;
   onSave: () => void;
   deleteLabel?: string;
   onDelete?: () => void;
+  /** The add, goal and category forms draw a grey save button on a filled Cancel. */
+  soft?: boolean;
 }) {
   return (
     <>
       {onDelete && <DeleteButton label={deleteLabel!} onDelete={onDelete} />}
-      <Button variant="outline" className="flex-1" onPress={leaveForm}>
+      <Button variant="outline" className={cn('min-h-[52px] flex-1', soft && 'bg-muted')} onPress={leaveForm}>
         Cancel
       </Button>
-      <Button className="flex-[2]" onPress={onSave}>
+      <Button variant={soft ? 'soft' : 'default'} className="min-h-[52px] flex-[2]" onPress={onSave}>
         {saveLabel}
       </Button>
     </>

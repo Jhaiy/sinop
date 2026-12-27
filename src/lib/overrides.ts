@@ -2,7 +2,7 @@
 // Set USE_MOCK_DATA to true, then edit the values below. It only works in development builds,
 // and only fills lists you have not saved anything to yet.
 
-import type { Budget, Goal, GoalEntry, Settings, Transaction } from './store';
+import type { Automation, Budget, Goal, GoalEntry, Settings, Transaction } from './store';
 import type { ToastOptions } from './toast';
 
 export const USE_MOCK_DATA = false;
@@ -37,7 +37,11 @@ const budgets: Budget[] = [
   { categoryId: 'bills', limitCents: 10000 },
 ];
 
-export const MOCK_DATA = { settings, transactions, goals, goalEntries, budgets };
+const automations: Automation[] = [
+  { id: 'a1', categoryId: 'salary', amountCents: 350000, frequency: 'monthly', dates: [day(27)], askFirst: true, on: true, doneThrough: day(1) },
+];
+
+export const MOCK_DATA = { settings, transactions, goals, goalEntries, budgets, automations };
 
 /** Shown when the app opens, while USE_MOCK_DATA is on. Edit it to check each state, or set it to null. */
 export const MOCK_TOAST: ToastOptions | null = { state: 'success', title: 'Expense added', description: 'S$ 12.50 · Food' };

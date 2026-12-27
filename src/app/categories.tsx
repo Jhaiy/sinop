@@ -26,15 +26,15 @@ export default function CategoriesScreen() {
     <Screen
       footer={
         <>
-          <Button variant="outline" className="flex-1" onPress={leaveForm}>
+          <Button variant="outline" className="min-h-[52px] flex-1" onPress={leaveForm}>
             Done
           </Button>
-          <Button className="flex-[2]" onPress={() => router.push(`/category?type=${kind}`)}>
+          <Button className="min-h-[52px] flex-[2]" onPress={() => router.push(`/category?type=${kind}`)}>
             + New category
           </Button>
         </>
       }>
-      <ScreenTitle title="Categories" />
+      <ScreenTitle plain title="Categories" />
       <SegmentedControl<Kind> options={KINDS} value={kind} onValueChange={setKind} />
       {categories
         .filter((c) => c.kind === kind)
@@ -42,7 +42,7 @@ export default function CategoriesScreen() {
           <PressableCard
             key={c.id}
             accessibilityLabel={`Edit ${c.name}`}
-            className="min-h-14 flex-row items-center gap-3 py-2"
+            className="min-h-14 flex-row items-center gap-3 bg-muted bg-none px-3 py-2"
             onPress={() => router.push(`/category?id=${c.id}`)}>
             <View className="h-9 w-9 items-center justify-center rounded-full border border-border bg-background">
               <Icon name={c.icon} color={colors.foreground} size={18} />

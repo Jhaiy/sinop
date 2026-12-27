@@ -6,11 +6,13 @@ import { Txt } from "@/components/parts";
 import { useThemeColors } from "@/components/ui/theme-provider";
 
 const buttonVariants = cva(
-  "flex-row items-center justify-center rounded-md min-h-12 min-w-12",
+  "flex-row items-center justify-center rounded-xl min-h-12 min-w-12",
   {
     variants: {
       variant: {
         default: "bg-primary",
+        // The grey save button of the add, goal and category forms.
+        soft: "bg-accent",
         secondary: "bg-secondary",
         outline: "border border-input bg-transparent",
         ghost: "bg-transparent",
@@ -32,6 +34,7 @@ const buttonTextVariants = cva("text-center", {
   variants: {
     variant: {
       default: "text-primary-foreground",
+      soft: "text-accent-foreground",
       secondary: "text-secondary-foreground",
       outline: "text-foreground",
       ghost: "text-foreground",

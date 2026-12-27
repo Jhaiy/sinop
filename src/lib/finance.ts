@@ -212,6 +212,63 @@ export function savedByMonth(goals: Goal[], entries: GoalEntry[], months: string
   });
 }
 
+export type Schedule = { frequency: PayFrequency; dates: string[] };
+
+/** The first day a schedule can pay on. Only twice a month uses the second date. */
+function startDay({ frequency, dates }: Schedule): string {
+  return frequency === 'twiceMonthly' && dates[1] < dates[0] ? dates[1] : dates[0];
+}
+
+function isPayday({ frequency, dates }: Schedule, day: string): boolean {
+  const [year, month, date] = day.split('-').map(Number);
+  if (frequency === 'weekly') {
+    const [y, m, d] = dates[0].split('-').map(Number);
+    return new Date(year, month - 1, date).getDay() === new Date(y, m - 1, d).getDay();
+  }
+  const monthLength = new Date(year, month, 0).getDate();
+  // A shorter month pays on its last day.
+  return dates.slice(0, frequency === 'twiceMonthly' ? 2 : 1).some((anchor) => Math.min(Number(anchor.slice(8)), monthLength) === date);
+}
+
+/** Paydays after `after`, up to and including `through`, oldest first. */
+export function dueDates(schedule: Schedule, after: string, through: string): string[] {
+  const start = startDay(schedule);
+  const due: string[] = [];
+  for (let day = after < start ? start : addDays(after, 1); day <= through; day = addDays(day, 1)) {
+    if (isPayday(schedule, day)) due.push(day);
+  }
+  return due;
+}
+
+/** The first payday on or after `from`. */
+export function nextDate(schedule: Schedule, from: string): string {
+  const start = startDay(schedule);
+  const begin = from > start ? from : start;
+  return dueDates(schedule, addDays(begin, -1), addDays(begin, 31))[0];
+}
+
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+function ordinal(n: number): string {
+  const suffix = n % 100 >= 11 && n % 100 <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th');
+  return `${n}${suffix}`;
+}
+
+export function scheduleText({ frequency, dates }: Schedule): string {
+  if (frequency === 'weekly') {
+    const [year, month, date] = dates[0].split('-').map(Number);
+    return `Every ${WEEKDAYS[new Date(year, month - 1, date).getDay()]}`;
+  }
+  if (frequency === 'monthly') return `Monthly on the ${ordinal(Number(dates[0].slice(8)))}`;
+  const [first, second] = dates.map((day) => Number(day.slice(8))).sort((a, b) => a - b);
+  return `Twice a month on the ${ordinal(first)} and ${ordinal(second)}`;
+}
+
+/** "2026-01-05" -> "5 Jan". */
+export function shortDay(day: string): string {
+  return `${Number(day.slice(8))} ${monthName(day)}`;
+}
+
 function spentLessMilestone(transactions: Transaction[], today: string): Milestone[] {
   const month = today.slice(0, 7);
   const lastMonth = previousMonth(month);

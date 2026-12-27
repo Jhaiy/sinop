@@ -1,55 +1,60 @@
 // The menu that pops up out of the "+" tab.
 import { router, type Href } from 'expo-router';
-import { ArrowLeftRight, PiggyBank, Target, type LucideIcon } from 'lucide-react-native';
+import { PiggyBank, Plus, Target, type LucideIcon } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { BackHandler, Pressable, useWindowDimensions, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
+import { cn } from '@/lib/utils';
 import { Txt } from './parts';
 import { useThemeColors } from './ui/theme-provider';
 
-const ACTIONS: { title: string; hint: string; icon: LucideIcon; href: Href }[] = [
+const ACTIONS: { title: string; hint: string; icon: LucideIcon; href: Href; primary?: boolean }[] = [
   { title: 'New goal', hint: 'Set a target to save for', icon: Target, href: '/goal' },
   { title: 'Add money to a goal', hint: 'Track what you have saved', icon: PiggyBank, href: '/add?type=goal' },
-  { title: 'Add transaction', hint: 'Income or expense', icon: ArrowLeftRight, href: '/add' },
+  { title: 'Add transaction', hint: 'Income or expense', icon: Plus, href: '/add', primary: true },
 ];
-const STAGGER_MS = 40;
+const OPEN_MS = 220;
 const CLOSE_MS = 180;
 const ROW = 72;
+/** How far the whole deck rises while it appears. */
+const LIFT = 16;
 
-/** One card. It grows out of the "+" below it, the nearest card first. */
-function Action({ open, order, onPress, title, hint, icon: ActionIcon }: {
+/** One card. They start stacked like a deck just above the "+" and slide apart upwards, without bouncing. */
+function Action({ open, order, onPress, title, hint, primary, icon: ActionIcon }: {
   open: boolean;
   order: number;
   onPress: () => void;
   title: string;
   hint: string;
   icon: LucideIcon;
+  primary?: boolean;
 }) {
   const colors = useThemeColors();
   const progress = useSharedValue(0);
   useEffect(() => {
-    progress.set(
-      open
-        ? withDelay(order * STAGGER_MS, withSpring(1, { damping: 18, stiffness: 220 }))
-        : withTiming(0, { duration: CLOSE_MS })
-    );
-  }, [open, order, progress]);
-  const popping = useAnimatedStyle(() => ({
-    opacity: Math.min(progress.get(), 1),
-    transform: [{ translateY: (1 - progress.get()) * (order + 1) * ROW }, { scale: 0.2 + 0.8 * progress.get() }],
-  }));
+    progress.set(withTiming(open ? 1 : 0, { duration: open ? OPEN_MS : CLOSE_MS, easing: Easing.out(Easing.cubic) }));
+  }, [open, progress]);
+  const dealing = useAnimatedStyle(() => {
+    const left = 1 - progress.get();
+    return {
+      opacity: Math.min(progress.get() * 2, 1),
+      // Cards further back in the deck are a little narrower.
+      transform: [{ translateY: left * (order * ROW + LIFT) }, { scale: 1 - left * order * 0.04 }],
+    };
+  });
 
+  // The bottom card is on top of the deck.
   return (
-    <Animated.View style={[{ transformOrigin: 'bottom' }, popping]}>
+    <Animated.View style={[{ zIndex: ACTIONS.length - order }, dealing]}>
       <Pressable
         accessibilityRole="button"
-        className="min-h-16 flex-row items-center gap-3 rounded-2xl border border-border bg-card px-4 active:opacity-80"
+        className={cn('min-h-16 flex-row items-center gap-3.5 rounded-[14px] border border-border px-4 active:opacity-80', primary ? 'bg-primary' : 'bg-muted')}
         onPress={onPress}>
-        <ActionIcon color={colors.foreground} size={22} />
+        <ActionIcon color={primary ? colors.primaryForeground : colors.foreground} size={24} />
         <View>
-          <Txt weight="600">{title}</Txt>
-          <Txt className="text-xs text-muted-foreground">{hint}</Txt>
+          <Txt weight="600" className={cn(primary && 'text-primary-foreground')}>{title}</Txt>
+          <Txt className={cn('text-xs', primary ? 'text-primary-foreground' : 'text-muted-foreground')}>{hint}</Txt>
         </View>
       </Pressable>
     </Animated.View>
