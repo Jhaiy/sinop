@@ -11,6 +11,7 @@ jest.mock('expo-sqlite/kv-store', () => ({
   },
 }));
 
+jest.mock('@expo-google-fonts/geist', () => ({ useFonts: () => [true, null] }));
 jest.mock('uniwind', () => ({ Uniwind: { setTheme: jest.fn() } }));
 jest.mock('react-native-worklets', () => require('react-native-worklets/src/mock'));
 jest.mock('react-native-reanimated', () => require('react-native-reanimated/mock'));

@@ -96,11 +96,18 @@ export default function AddScreen() {
         <>
           <View className="flex-row items-center justify-between">
             <Txt weight="500">Category</Txt>
-            <Pressable accessibilityRole="link" className="min-h-12 justify-center" onPress={() => router.push(`/category?type=${type}`)}>
-              <Txt weight="600" className="text-sm">
-                + New category
-              </Txt>
-            </Pressable>
+            <View className="flex-row gap-4">
+              <Pressable accessibilityRole="link" className="min-h-12 justify-center" onPress={() => router.push(`/categories?type=${type}`)}>
+                <Txt weight="600" className="text-sm">
+                  Edit
+                </Txt>
+              </Pressable>
+              <Pressable accessibilityRole="link" className="min-h-12 justify-center" onPress={() => router.push(`/category?type=${type}`)}>
+                <Txt weight="600" className="text-sm">
+                  + New category
+                </Txt>
+              </Pressable>
+            </View>
           </View>
           <View className="flex-row flex-wrap">
             {options.map((c) => (

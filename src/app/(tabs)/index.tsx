@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
+import { ChevronDown, Pencil } from 'lucide-react-native';
 import { useState } from 'react';
 import { Modal, Pressable, View } from 'react-native';
 
 import { Icon } from '@/components/icons';
-import { Card, Choice, ProgressBar, Screen, ScreenTitle, ThemeToggle, TransactionRow, Txt } from '@/components/parts';
+import { Card, Choice, PressableCard, ProgressBar, Screen, ScreenTitle, ThemeToggle, TransactionRow, Txt } from '@/components/parts';
 import { AreaChart } from '@/components/ui/area-chart';
 import { BarChart } from '@/components/ui/bar-chart';
 import { PieChart } from '@/components/ui/pie-chart';
@@ -49,11 +50,13 @@ function ChartTitle({ title, hint }: { title: string; hint: string }) {
 
 /** "Month" button that picks which of the last 6 months the summary cards show. */
 function MonthPicker({ months, selected, onSelect }: { months: string[]; selected: string; onSelect: (month: string) => void }) {
+  const colors = useThemeColors();
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Pressable accessibilityRole="button" accessibilityLabel="Choose month" className="min-h-12 justify-center px-2" onPress={() => setOpen(true)}>
-        <Txt weight="600" className="text-sm">{`${monthName(selected)} ▾`}</Txt>
+      <Pressable accessibilityRole="button" accessibilityLabel="Choose month" className="min-h-12 flex-row items-center gap-1 px-2" onPress={() => setOpen(true)}>
+        <Txt weight="600" className="text-sm">{monthName(selected)}</Txt>
+        <ChevronDown color={colors.foreground} size={16} />
       </Pressable>
       {open && (
         <Modal transparent animationType="fade" onRequestClose={() => setOpen(false)}>
@@ -172,7 +175,7 @@ function SpendingByCategory({ transactions, month }: { transactions: Transaction
       {!top.length && <Txt className="text-muted-foreground">No spending this month.</Txt>}
       {top.length > 0 && <PieChart height={160} innerRadius={0.6} data={top.map((row, i) => ({ value: row.cents, color: shades[i] }))} />}
       {top.map((row, i) => (
-        <View key={row.label} className="flex-row items-center gap-2">
+        <View key={`${i}-${row.label}`} className="flex-row items-center gap-2">
           <View className="h-3 w-3 rounded-full" style={{ backgroundColor: shades[i] }} />
           <Txt className="flex-1 text-sm">{row.label}</Txt>
           <Txt weight="600" className="text-sm">{`${row.percent}%`}</Txt>
@@ -194,6 +197,9 @@ export default function HomeScreen() {
   const balanceUpTo = (limit: string) => totals(transactions.filter((t) => t.date.slice(0, 7) <= limit)).balanceCents;
   const thisMonth = totals(inMonth(transactions, month));
   const before = totals(inMonth(transactions, lastMonth));
+  const balance = balanceUpTo(month) + settings.balanceAdjustmentCents;
+  const balanceBefore = balanceUpTo(lastMonth) + settings.balanceAdjustmentCents;
+  const name = settings.name.trim();
   const flow = flowSeries(transactions, range, today);
   const sixMonths = flowSeries(transactions, '6months', today);
   const incomeLine = flow.map((p) => ({ label: p.label, value: p.incomeCents / 100 }));
@@ -203,20 +209,23 @@ export default function HomeScreen() {
 
   return (
     <Screen>
-      <ScreenTitle title="Welcome to Sinop">
+      <ScreenTitle title={name ? `Welcome ${name}` : 'Welcome to Sinop'}>
         <View className="flex-row items-center">
           <MonthPicker months={lastMonths(today, 6).reverse()} selected={month} onSelect={setMonth} />
           <ThemeToggle />
         </View>
       </ScreenTitle>
 
-      <Card>
-        <Txt className="text-sm text-muted-foreground">Balance</Txt>
+      <PressableCard accessibilityLabel="Edit current balance" onPress={() => router.push('/amount?kind=balance')}>
+        <View className="flex-row items-center gap-2">
+          <Txt className="text-sm text-muted-foreground">Balance</Txt>
+          <Pencil color={colors.mutedForeground} size={14} />
+        </View>
         <Txt weight="700" className="text-3xl" testID="balance">
-          {money(balanceUpTo(month))}
+          {money(balance)}
         </Txt>
-        <Txt className="text-xs text-muted-foreground">{changeLabel(percentChange(balanceUpTo(month), balanceUpTo(lastMonth)))}</Txt>
-      </Card>
+        <Txt className="text-xs text-muted-foreground">{changeLabel(percentChange(balance, balanceBefore))}</Txt>
+      </PressableCard>
       <View className="flex-row gap-3">
         <Stat label="Income" testID="month-income" value={money(thisMonth.incomeCents)} change={percentChange(thisMonth.incomeCents, before.incomeCents)} />
         <Stat label="Expenses" testID="month-expenses" value={money(thisMonth.expenseCents)} change={percentChange(thisMonth.expenseCents, before.expenseCents)} />

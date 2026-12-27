@@ -124,7 +124,7 @@ export function budgetStatus(
     spentCents,
     percent: percentOf(spentCents, budget.limitCents),
     // Compared without rounding, so 79.99% is not "near".
-    nearLimit: spentCents * 100 >= budget.limitCents * NEAR_LIMIT_PERCENT,
+    nearLimit: spentCents * 100 >= budget.limitCents * (budget.warnPercent ?? NEAR_LIMIT_PERCENT),
   };
 }
 

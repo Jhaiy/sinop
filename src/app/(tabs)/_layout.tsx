@@ -1,10 +1,11 @@
-import { router, Tabs, type Href } from 'expo-router';
-import { ArrowLeftRight, ChartPie, House, PiggyBank, Plus, Target, Trophy, User, X, type LucideIcon } from 'lucide-react-native';
-import { useState } from 'react';
-import { Modal, Pressable, View } from 'react-native';
+import { Tabs } from 'expo-router';
+import { ChartPie, House, Plus, Trophy, User, type LucideIcon } from 'lucide-react-native';
+import { useEffect, useState } from 'react';
+import { View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Txt } from '@/components/parts';
+import { QuickAddMenu } from '@/components/quick-add';
 import { TabBar, TabBarItem } from '@/components/ui/tab-bar';
 import { useThemeColors } from '@/components/ui/theme-provider';
 
@@ -15,55 +16,31 @@ const TABS: Record<string, { label: string; icon: LucideIcon }> = {
   profile: { label: 'Profile', icon: User },
 };
 
-const QUICK_ACTIONS: { title: string; hint: string; icon: LucideIcon; href: Href }[] = [
-  { title: 'New goal', hint: 'Set a target to save for', icon: Target, href: '/goal' },
-  { title: 'Add money to a goal', hint: 'Track what you have saved', icon: PiggyBank, href: '/add?type=goal' },
-  { title: 'Add transaction', hint: 'Income or expense', icon: ArrowLeftRight, href: '/add' },
-];
+type TabBarProps = Parameters<NonNullable<React.ComponentProps<typeof Tabs>['tabBar']>>[0];
 
-function QuickAddMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
+/** The "+" in the middle of the bar. It turns into a cross while the menu is open. */
+function AddIcon({ open }: { open: boolean }) {
   const colors = useThemeColors();
-  const insets = useSafeAreaInsets();
-  if (!open) return null;
+  const turn = useSharedValue(0);
+  useEffect(() => {
+    turn.set(withSpring(open ? 45 : 0));
+  }, [open, turn]);
+  const turning = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.get()}deg` }] }));
   return (
-    <Modal transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable className="flex-1 bg-black/50" accessibilityLabel="Close menu" onPress={onClose} />
-      <View className="absolute inset-x-4 gap-2" style={{ bottom: insets.bottom + 16 }}>
-        {QUICK_ACTIONS.map(({ title, hint, icon: ActionIcon, href }) => (
-          <Pressable
-            key={title}
-            accessibilityRole="button"
-            className="min-h-16 flex-row items-center gap-3 rounded-2xl border border-border bg-card px-4"
-            onPress={() => {
-              onClose();
-              router.push(href);
-            }}>
-            <ActionIcon color={colors.foreground} size={22} />
-            <View>
-              <Txt weight="600">{title}</Txt>
-              <Txt className="text-xs text-muted-foreground">{hint}</Txt>
-            </View>
-          </Pressable>
-        ))}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Close"
-          onPress={onClose}
-          className="h-14 w-14 items-center justify-center self-center rounded-full bg-primary">
-          <X color={colors.primaryForeground} />
-        </Pressable>
-      </View>
-    </Modal>
+    <View className="h-12 w-12 items-center justify-center rounded-full bg-primary">
+      <Animated.View style={turning}>
+        <Plus color={colors.primaryForeground} />
+      </Animated.View>
+    </View>
   );
 }
-
-type TabBarProps = Parameters<NonNullable<React.ComponentProps<typeof Tabs>['tabBar']>>[0];
 
 /** The four tabs, with the "+" button that opens the quick-add menu in the middle. */
 function BottomBar({ state, navigateToTab }: TabBarProps) {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [height, setHeight] = useState(0);
 
   const items = state.routes.map((route, index) => {
     const { label, icon: TabIcon } = TABS[route.name];
@@ -74,29 +51,30 @@ function BottomBar({ state, navigateToTab }: TabBarProps) {
         active={active}
         accessibilityLabel={label}
         icon={<TabIcon color={active ? colors.foreground : colors.mutedForeground} size={24} />}
-        onPress={() => navigateToTab(route.key)}
+        onPress={() => {
+          setMenuOpen(false);
+          navigateToTab(route.key);
+        }}
       />
     );
   });
 
   return (
-    <>
+    <View onLayout={(event) => setHeight(event.nativeEvent.layout.height)}>
+      {/* Sits above the bar, over the screen. */}
+      <QuickAddMenu open={menuOpen} barHeight={height} onClose={() => setMenuOpen(false)} />
       <TabBar style={{ paddingBottom: insets.bottom + 8 }}>
         {items.slice(0, 2)}
         <TabBarItem
-          accessibilityLabel="Add"
+          accessibilityLabel={menuOpen ? 'Close' : 'Add'}
           accessibilityRole="button"
-          icon={
-            <View className="h-12 w-12 items-center justify-center rounded-full bg-primary">
-              <Plus color={colors.primaryForeground} />
-            </View>
-          }
-          onPress={() => setMenuOpen(true)}
+          accessibilityState={{ expanded: menuOpen }}
+          icon={<AddIcon open={menuOpen} />}
+          onPress={() => setMenuOpen(!menuOpen)}
         />
         {items.slice(2)}
       </TabBar>
-      <QuickAddMenu open={menuOpen} onClose={() => setMenuOpen(false)} />
-    </>
+    </View>
   );
 }
 

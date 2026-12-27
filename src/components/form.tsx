@@ -1,9 +1,11 @@
 // What the add, category, goal and currency forms have in common.
 import { router } from 'expo-router';
+import { Trash2 } from 'lucide-react-native';
 import { useState } from 'react';
 
 import { Txt } from './parts';
 import { Button } from './ui/button';
+import { useThemeColors } from './ui/theme-provider';
 
 /** Back to where the form was opened from, or Home when it was opened directly. */
 export function leaveForm() {
@@ -35,9 +37,30 @@ export function FormError({ message }: { message: string }) {
   );
 }
 
-export function FormButtons({ saveLabel, onSave }: { saveLabel: string; onSave: () => void }) {
+/** Deletes on the second tap, so one stray tap loses nothing. */
+function DeleteButton({ label, onDelete }: { label: string; onDelete: () => void }) {
+  const colors = useThemeColors();
+  const [confirming, setConfirming] = useState(false);
+  return (
+    <Button
+      variant="outline"
+      accessibilityLabel={confirming ? `Tap again to delete this ${label}` : `Delete ${label}`}
+      icon={<Trash2 size={18} color={colors.foreground} />}
+      onPress={() => (confirming ? onDelete() : setConfirming(true))}>
+      {confirming ? 'Sure?' : undefined}
+    </Button>
+  );
+}
+
+export function FormButtons({ saveLabel, onSave, deleteLabel, onDelete }: {
+  saveLabel: string;
+  onSave: () => void;
+  deleteLabel?: string;
+  onDelete?: () => void;
+}) {
   return (
     <>
+      {onDelete && <DeleteButton label={deleteLabel!} onDelete={onDelete} />}
       <Button variant="outline" className="flex-1" onPress={leaveForm}>
         Cancel
       </Button>

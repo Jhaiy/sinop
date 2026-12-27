@@ -35,6 +35,7 @@ describe('fresh install', () => {
     expect(store.getSettings()).toEqual({
       name: '',
       currency: 'SGD',
+      balanceAdjustmentCents: 0,
       theme: 'light',
       remind: false,
       payFrequency: 'monthly',

@@ -16,7 +16,8 @@ import { ThemeSwitch } from './ui/theme-switch';
 const FONTS = { '400': 'Geist_400Regular', '500': 'Geist_500Medium', '600': 'Geist_600SemiBold', '700': 'Geist_700Bold' };
 
 export function Txt({ weight = '400', className, style, ...props }: TextProps & { weight?: keyof typeof FONTS }) {
-  return <Text className={cn('text-base text-foreground', className)} style={[{ fontFamily: FONTS[weight] }, style]} {...props} />;
+  // "simple" avoids Android dropping the last word of a line it measured too narrow.
+  return <Text textBreakStrategy="simple" className={cn('text-base text-foreground', className)} style={[{ fontFamily: FONTS[weight] }, style]} {...props} />;
 }
 
 export function Screen({ children, footer }: { children: React.ReactNode; footer?: React.ReactNode }) {
@@ -52,8 +53,15 @@ export function ScreenTitle({ title, children }: { title: string; children?: Rea
   );
 }
 
+const CARD = 'gap-2 rounded-2xl border border-border bg-card p-4';
+
 export function Card({ className, ...props }: React.ComponentProps<typeof View>) {
-  return <View className={cn('gap-2 rounded-2xl border border-border bg-card p-4', className)} {...props} />;
+  return <View className={cn(CARD, className)} {...props} />;
+}
+
+/** A card that opens something when tapped. */
+export function PressableCard({ className, ...props }: React.ComponentProps<typeof Pressable>) {
+  return <Pressable accessibilityRole="button" className={cn(CARD, 'active:opacity-80', className)} {...props} />;
 }
 
 /** A labelled text input. `label` is also what screen readers announce. */

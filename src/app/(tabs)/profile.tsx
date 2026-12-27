@@ -49,7 +49,7 @@ export default function ProfileScreen() {
         <ThemeToggle />
       </Card>
       <Row label="Currency" value={currencySymbol(settings.currency)} onPress={() => router.push('/currency')} />
-      <Row label="Categories" onPress={() => router.push('/category')} />
+      <Row label="Categories" onPress={() => router.push('/categories')} />
       <Card className="flex-row items-center justify-between">
         <View className="flex-1">
           <Txt weight="600">Notifications</Txt>

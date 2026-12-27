@@ -18,6 +18,8 @@ export type Settings = {
   payFrequency: PayFrequency;
   payCents: number;
   monthlyLimitCents: number;
+  /** What the user's correction adds to the balance worked out from transactions. */
+  balanceAdjustmentCents: number;
   onboarded: boolean;
 };
 export type Category = { id: string; kind: Kind; name: string; icon: string };
@@ -25,7 +27,7 @@ export type Category = { id: string; kind: Kind; name: string; icon: string };
 export type Transaction = { id: string; kind: Kind; amountCents: number; categoryId: string; date: string; note: string };
 export type Goal = { id: string; name: string; icon: string; targetCents: number; startingCents: number; months: number };
 export type GoalEntry = { id: string; goalId: string; amountCents: number; date: string };
-export type Budget = { categoryId: string; limitCents: number };
+export type Budget = { categoryId: string; limitCents: number; warnPercent?: number };
 
 const DEFAULT_SETTINGS: Settings = {
   name: '',
@@ -35,6 +37,7 @@ const DEFAULT_SETTINGS: Settings = {
   payFrequency: 'monthly',
   payCents: 0,
   monthlyLimitCents: 0,
+  balanceAdjustmentCents: 0,
   onboarded: false,
 };
 
@@ -124,12 +127,37 @@ export function getCategories(): Category[] {
   return read(KEYS.categories, DEFAULT_CATEGORIES);
 }
 
-export function addCategory(category: Omit<Category, 'id'>): Category {
-  const name = requireName(category.name);
-  const categories = getCategories();
-  const taken = categories.some((c) => c.kind === category.kind && c.name.toLowerCase() === name.toLowerCase());
+/** The trimmed name, when no other category of this kind has it. */
+function requireFreeName(categories: Category[], kind: Kind, name: string, ownId?: string): string {
+  const trimmed = requireName(name);
+  const taken = categories.some((c) => c.id !== ownId && c.kind === kind && c.name.toLowerCase() === trimmed.toLowerCase());
   if (taken) throw new Error('That category already exists');
+  return trimmed;
+}
+
+export function addCategory(category: Omit<Category, 'id'>): Category {
+  const categories = getCategories();
+  const name = requireFreeName(categories, category.kind, category.name);
   return append(KEYS.categories, categories, { ...category, name }, 'category');
+}
+
+export function updateCategory(id: string, changes: { name: string; icon: string }): Category {
+  const categories = getCategories();
+  const current = categories.find((c) => c.id === id);
+  if (!current) throw new Error('That category no longer exists');
+  const updated = { ...current, icon: changes.icon, name: requireFreeName(categories, current.kind, changes.name, id) };
+  write(KEYS.categories, categories.map((c) => (c.id === id ? updated : c)), `updated category ${id}`);
+  return updated;
+}
+
+/** Removes the category and its budget. Its transactions stay and show as "Uncategorised". */
+export function deleteCategory(id: string): void {
+  const categories = getCategories();
+  const current = categories.find((c) => c.id === id);
+  if (!current) return;
+  if (categories.filter((c) => c.kind === current.kind).length === 1) throw new Error('Keep at least one category');
+  write(KEYS.categories, categories.filter((c) => c.id !== id), `deleted category ${id}`);
+  deleteBudget(id);
 }
 
 /** Makes the categories picked during onboarding the expense categories. "Other" always stays. */
@@ -181,9 +209,15 @@ export function getBudgets(): Budget[] {
   return read(KEYS.budgets, useMock ? MOCK_DATA.budgets : []);
 }
 
-export function saveBudget(budget: Budget): void {
+export function deleteBudget(categoryId: string): void {
+  const remaining = getBudgets().filter((b) => b.categoryId !== categoryId);
+  write(KEYS.budgets, remaining, `deleted budget for category ${categoryId}`);
+}
+
+/** One budget per category. `replacing` is the category an edited budget used to be for. */
+export function saveBudget(budget: Budget, replacing?: string): void {
   requireAmount(budget.limitCents);
-  const others = getBudgets().filter((b) => b.categoryId !== budget.categoryId);
+  const others = getBudgets().filter((b) => b.categoryId !== budget.categoryId && b.categoryId !== replacing);
   write(KEYS.budgets, [...others, budget], `saved budget for category ${budget.categoryId}`);
 }
 

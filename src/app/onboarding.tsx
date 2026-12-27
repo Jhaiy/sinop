@@ -157,14 +157,14 @@ export default function Onboarding() {
   const steps = [
     <View key="welcome" className="items-center gap-3 pt-24">
       <WelcomeArt />
-      <Txt weight="700" className="text-3xl" accessibilityRole="header">
+      <Txt weight="700" className="self-stretch text-center text-3xl" accessibilityRole="header">
         Welcome to Sinop
       </Txt>
-      <Txt className="text-center text-muted-foreground">
+      <Txt className="self-stretch text-center text-muted-foreground">
         Spend with care. Track spending, save for your goals and celebrate every bit of progress.
       </Txt>
-      <Txt weight="600">May sinop, may ipon.</Txt>
-      <Txt className="text-muted-foreground">Spend wisely, and savings follow.</Txt>
+      <Txt weight="600" className="self-stretch text-center">May sinop, may ipon.</Txt>
+      <Txt className="self-stretch text-center text-muted-foreground">Spend wisely, and savings follow.</Txt>
     </View>,
 
     <View key="name" className="gap-4">

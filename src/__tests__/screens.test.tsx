@@ -121,7 +121,7 @@ describe('Budgets', () => {
     await press('Bills');
     await type('Monthly limit', '120');
     await press('Save budget');
-    expect(saved('budgets')).toEqual([{ categoryId: 'bills', limitCents: 12000 }]);
+    expect(saved('budgets')).toEqual([{ categoryId: 'bills', limitCents: 12000, warnPercent: 90 }]);
     expect(screen.getByText('S$ 0 / S$ 120')).toBeTruthy();
   });
 });
@@ -138,6 +138,6 @@ describe('Profile', () => {
   it('opens categories', async () => {
     await openAt('/profile');
     await press('Categories');
-    expect(screen).toHavePathname('/category');
+    expect(screen).toHavePathname('/categories');
   });
 });
