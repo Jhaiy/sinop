@@ -69,6 +69,12 @@
         "projectId": "fcd6ab52-c50d-4cd2-a47d-033cd10f3953"
       }
     },
-    "owner": "jhaydevs-team"
+    "owner": "jhaydevs-team",
+    "ios": {
+      "bundleIdentifier": "com.sinop.app",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    }
   }
 }
