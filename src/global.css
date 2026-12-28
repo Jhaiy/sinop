@@ -8,7 +8,6 @@
       --color-background: #ffffff;
       --color-foreground: #18181b;
       --color-card: #ffffff;
-      --color-card-end: #fafafa;
       --color-card-foreground: #18181b;
       --color-primary: #18181b;
       --color-primary-foreground: #ffffff;
@@ -23,12 +22,17 @@
       --color-border: #e4e4e7;
       --color-input: #e4e4e7;
       --color-ring: #18181b;
+      --color-chart-1: #14532d;
+      --color-chart-2: #16a34a;
+      --color-chart-3: #4ade80;
+      --color-chart-4: #bbf7d0;
+      --color-chart-line: #22c55e;
+      --color-green: #16a34a;
     }
     @variant dark {
       --color-background: #000000;
       --color-foreground: #f5f5f5;
-      --color-card: #161616;
-      --color-card-end: #1e1e1e;
+      --color-card: #111111;
       --color-card-foreground: #f5f5f5;
       --color-primary: #f4f4f5;
       --color-primary-foreground: #09090b;
@@ -43,6 +47,12 @@
       --color-border: #2e2e2e;
       --color-input: #2e2e2e;
       --color-ring: #f4f4f5;
+      --color-chart-1: #bbf7d0;
+      --color-chart-2: #4ade80;
+      --color-chart-3: #16a34a;
+      --color-chart-4: #14532d;
+      --color-chart-line: #16a34a;
+      --color-green: #22c55e;
     }
   }
 }

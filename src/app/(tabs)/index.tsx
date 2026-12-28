@@ -2,18 +2,21 @@ import { router } from 'expo-router';
 import { ChevronDown, Pencil, TrendingDown, TrendingUp } from 'lucide-react-native';
 import { useState } from 'react';
 import { Modal, Pressable, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { Bars } from '@/components/bars';
 import { DuePayments } from '@/components/due-payments';
 import { Icon } from '@/components/icons';
-import { Card, Choice, PressableCard, ProgressBar, Screen, ScreenTitle, ThemeToggle, TransactionRow, Txt } from '@/components/parts';
+import { RecentMilestone, StreakAvatar } from '@/components/milestones';
+import { Card, Choice, EyeButton, ProgressBar, Screen, ScreenTitle, ThemeToggle, TransactionRow, Txt } from '@/components/parts';
 import { AreaChart } from '@/components/ui/area-chart';
 import { PieChart } from '@/components/ui/pie-chart';
 import { useThemeColors } from '@/components/ui/theme-provider';
 import {
-  flowSeries, formatMoney, goalProgress, inMonth, lastMonths, monthName, percentChange, previousMonth,
+  accountBalance, accountSummary, flowSeries, formatMoney, goalProgress, inMonth, lastMonths, monthName, percentChange, previousMonth,
   savedByMonth, spendingByCategory, spendingByWeek, toDateKey, totals, type FlowRange,
 } from '@/lib/finance';
+import { useAmountsShown, usePrivateMoney } from '@/lib/privacy';
 import { useSavedData, type Transaction } from '@/lib/store';
 
 const RANGES: { value: FlowRange; label: string }[] = [
@@ -22,6 +25,9 @@ const RANGES: { value: FlowRange; label: string }[] = [
   { value: '7days', label: 'Last 7 days' },
 ];
 const TOP_CATEGORIES = 3;
+
+/** The top cards arrive one after another. */
+const rise = (order: number) => FadeInDown.delay(order * 70).duration(320);
 
 function changeLabel(change: number | null): string {
   if (change === null) return 'No data for last month';
@@ -33,10 +39,12 @@ function ChangeTag({ change }: { change: number | null }) {
   const colors = useThemeColors();
   if (change === null) return null;
   const Trend = change < 0 ? TrendingDown : TrendingUp;
+  // Up is green and down is red. No change stays plain.
+  const color = change > 0 ? colors.green : change < 0 ? colors.destructive : colors.foreground;
   return (
     <View className="flex-row items-center gap-1 rounded-full border border-border px-2 py-0.5">
-      <Trend color={colors.foreground} size={12} />
-      <Txt weight="500" className="text-xs">{`${change > 0 ? '+' : ''}${change}%`}</Txt>
+      <Trend color={color} size={12} />
+      <Txt weight="500" className="text-xs" style={{ color }}>{`${change > 0 ? '+' : ''}${change}%`}</Txt>
     </View>
   );
 }
@@ -114,7 +122,7 @@ function GoalProgress({ today }: { today: string }) {
   const targetLine = points.map((point) => ({ ...point, value: 100 }));
 
   return (
-    <Card>
+    <Card chart>
       <ChartTitle title="Goal progress" hint={shown.length === 1 ? shown[0].name : 'All goals'} />
       {goals.length === 0 ? (
         <Txt className="text-muted-foreground">No goals yet.</Txt>
@@ -129,7 +137,7 @@ function GoalProgress({ today }: { today: string }) {
             height={140}
             data={points}
             series={[
-              { data: points, color: colors.foreground },
+              { data: points, color: colors.chart1 },
               { data: targetLine, color: colors.border },
             ]}
           />
@@ -143,7 +151,7 @@ function GoalProgress({ today }: { today: string }) {
                 accessibilityLabel={`${goal.name} goal`}
                 accessibilityState={{ selected: focused }}
                 onPress={() => setFocusedId(focused ? '' : goal.id)}
-                className={`gap-1 rounded-xl border p-2 ${focused ? 'border-primary' : 'border-border'}`}>
+                className={`gap-1 rounded-lg border p-2 ${focused ? 'border-primary' : 'border-border'}`}>
                 <View className="flex-row items-center gap-2">
                   <Icon name={goal.icon} color={colors.foreground} size={18} />
                   <Txt weight="600" className="flex-1 text-sm">
@@ -170,7 +178,7 @@ function GoalProgress({ today }: { today: string }) {
 function SpendingByCategory({ transactions, month }: { transactions: Transaction[]; month: string }) {
   const { categories } = useSavedData();
   const colors = useThemeColors();
-  const shades = [colors.foreground, colors.accent, colors.mutedForeground, colors.border];
+  const shades = [colors.chart1, colors.chart2, colors.chart3, colors.chart4];
   const spending = spendingByCategory(transactions, month);
   const top = spending.slice(0, TOP_CATEGORIES).map((row) => ({
     label: categories.find((c) => c.id === row.categoryId)?.name ?? 'Uncategorised',
@@ -187,7 +195,7 @@ function SpendingByCategory({ transactions, month }: { transactions: Transaction
   }
 
   return (
-    <Card>
+    <Card chart>
       <ChartTitle title="Spending by category" hint={monthName(month)} />
       {!top.length && <Txt className="text-muted-foreground">No spending this month.</Txt>}
       {top.length > 0 && (
@@ -211,19 +219,25 @@ function SpendingByCategory({ transactions, month }: { transactions: Transaction
 }
 
 export default function HomeScreen() {
-  const { settings, categories, transactions } = useSavedData();
+  const { settings, categories, transactions, accounts, goalEntries } = useSavedData();
   const colors = useThemeColors();
   const today = toDateKey(new Date());
   const [month, setMonth] = useState(today.slice(0, 7));
   const [range, setRange] = useState<FlowRange>('6months');
-  const money = (cents: number) => formatMoney(cents, settings.currency);
+  const money = usePrivateMoney(settings.currency);
+  const shown = useAmountsShown();
 
   const lastMonth = previousMonth(month);
   const balanceUpTo = (limit: string) => totals(transactions.filter((t) => t.date.slice(0, 7) <= limit)).balanceCents;
   const thisMonth = totals(inMonth(transactions, month));
   const before = totals(inMonth(transactions, lastMonth));
-  const balance = balanceUpTo(month) + settings.balanceAdjustmentCents;
-  const balanceBefore = balanceUpTo(lastMonth) + settings.balanceAdjustmentCents;
+  // With accounts, the balance is what they hold between them.
+  const balanceAt = (limit: string) =>
+    accounts.length
+      ? accounts.reduce((total, account) => total + accountBalance(account, transactions, goalEntries, limit), 0)
+      : balanceUpTo(limit) + settings.balanceAdjustmentCents;
+  const balance = balanceAt(month);
+  const balanceBefore = balanceAt(lastMonth);
   const balanceChange = percentChange(balance, balanceBefore);
   const name = settings.name.trim();
   const flow = flowSeries(transactions, range, today);
@@ -233,9 +247,11 @@ export default function HomeScreen() {
   // Newest day first; within a day, the latest added first.
   const recent = [...transactions].reverse().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 2);
 
+  const openAccounts = () => router.push('/accounts');
+
   return (
     <Screen>
-      <ScreenTitle title={name ? `Welcome ${name}` : 'Welcome to Sinop'}>
+      <ScreenTitle leading={<StreakAvatar />} title={name ? `Welcome ${name}` : 'Welcome to Sinop'}>
         <View className="flex-row items-center">
           <MonthPicker months={lastMonths(today, 6).reverse()} selected={month} onSelect={setMonth} />
           <ThemeToggle />
@@ -244,34 +260,47 @@ export default function HomeScreen() {
 
       <DuePayments />
 
-      <PressableCard accessibilityLabel="Edit current balance" onPress={() => router.push('/amount?kind=balance')}>
-        <View className="flex-row items-center justify-between gap-2">
-          <View className="flex-row items-center gap-2">
-            <Txt className="text-[13px] text-muted-foreground">Balance</Txt>
-            <Pencil color={colors.mutedForeground} size={16} />
+      <Animated.View entering={rise(0)}>
+        {/* The eye sits beside the two tappable parts, not inside them, so it can be pressed and read out on its own. */}
+        <Card>
+          <View className="flex-row items-center justify-between gap-2">
+            <View className="flex-row items-center gap-3">
+              <Pressable accessibilityRole="button" accessibilityLabel="Edit balance" hitSlop={12} className="flex-row items-center gap-2 active:opacity-80" onPress={openAccounts}>
+                <Txt className="text-[13px] text-muted-foreground">Balance</Txt>
+                <Pencil color={colors.mutedForeground} size={16} />
+              </Pressable>
+              <EyeButton />
+            </View>
+            <ChangeTag change={balanceChange} />
           </View>
-          <ChangeTag change={balanceChange} />
+          <Pressable accessibilityRole="button" accessibilityLabel="Open accounts" className="gap-2 active:opacity-80" onPress={openAccounts}>
+            <Txt weight="600" className="text-3xl" testID="balance">
+              {money(balance)}
+            </Txt>
+            {balanceChange === null ? (
+              <Txt className="text-xs text-muted-foreground">{changeLabel(balanceChange)}</Txt>
+            ) : (
+              <>
+                <Txt weight="500" className="mt-2 text-[13px]">{`Trending ${balanceChange < 0 ? 'down' : 'up'} this month`}</Txt>
+                <Txt className="text-xs text-muted-foreground">Compared with last month</Txt>
+              </>
+            )}
+            {accounts.length > 0 && <Txt className="text-xs text-muted-foreground">{accountSummary(accounts)}</Txt>}
+          </Pressable>
+        </Card>
+      </Animated.View>
+      <Animated.View entering={rise(1)}>
+        <View className="flex-row gap-3">
+          <Stat label="Income" testID="month-income" value={money(thisMonth.incomeCents)} change={percentChange(thisMonth.incomeCents, before.incomeCents)} />
+          <Stat label="Expenses" testID="month-expenses" value={money(thisMonth.expenseCents)} change={percentChange(thisMonth.expenseCents, before.expenseCents)} />
         </View>
-        <Txt weight="600" className="text-3xl" testID="balance">
-          {money(balance)}
-        </Txt>
-        {balanceChange === null ? (
-          <Txt className="text-xs text-muted-foreground">{changeLabel(balanceChange)}</Txt>
-        ) : (
-          <>
-            <Txt weight="500" className="mt-2 text-[13px]">{`Trending ${balanceChange < 0 ? 'down' : 'up'} this month`}</Txt>
-            <Txt className="text-xs text-muted-foreground">Compared with last month</Txt>
-          </>
-        )}
-      </PressableCard>
-      <View className="flex-row gap-3">
-        <Stat label="Income" testID="month-income" value={money(thisMonth.incomeCents)} change={percentChange(thisMonth.incomeCents, before.incomeCents)} />
-        <Stat label="Expenses" testID="month-expenses" value={money(thisMonth.expenseCents)} change={percentChange(thisMonth.expenseCents, before.expenseCents)} />
-      </View>
+      </Animated.View>
+
+      <RecentMilestone />
 
       <GoalProgress today={today} />
 
-      <Card>
+      <Card chart>
         <ChartTitle title="Money in and out" hint={RANGES.find((r) => r.value === range)!.label} />
         <View className="flex-row overflow-hidden rounded-lg border border-border">
           {RANGES.map((option, i) => (
@@ -287,35 +316,38 @@ export default function HomeScreen() {
             </Pressable>
           ))}
         </View>
-        <AreaChart
-          height={160}
-          data={incomeLine}
-          series={[
-            { data: incomeLine, color: colors.foreground },
-            { data: expenseLine, color: colors.mutedForeground },
-          ]}
-        />
+        {/* Touching the chart reads out its amounts, so it is inert while they are hidden. */}
+        <View pointerEvents={shown ? 'auto' : 'none'}>
+          <AreaChart
+            height={160}
+            data={incomeLine}
+            series={[
+              { data: incomeLine, color: colors.green },
+              { data: expenseLine, color: colors.chart1 },
+            ]}
+          />
+        </View>
       </Card>
 
-      <Card>
+      <Card chart>
         <ChartTitle title="Spending by week" hint="Last 4 weeks" />
         <Bars
           height={110}
           gap="gap-5"
           groups={spendingByWeek(transactions, today).map((cents, i) => ({
             label: `W${i + 1}`,
-            values: [{ value: cents, className: i === 3 ? 'bg-primary' : 'bg-accent' }],
+            values: [{ value: cents, className: `bg-linear-to-b ${i === 3 ? 'from-chart-1 to-chart-1/45' : 'from-green to-green/45'}` }],
           }))}
         />
       </Card>
 
       <SpendingByCategory transactions={transactions} month={month} />
 
-      <Card>
+      <Card chart>
         <View className="flex-row items-start justify-between gap-2">
           <ChartTitle title="Cash flow" hint="Income and expenses" />
           <View className="flex-row gap-2.5">
-            {[['Income', 'bg-primary'], ['Expenses', 'bg-accent']].map(([label, fill]) => (
+            {[['Income', 'bg-green'], ['Expenses', 'bg-accent/55']].map(([label, fill]) => (
               <View key={label} className="flex-row items-center gap-1">
                 <View className={`h-2.5 w-2.5 rounded-[3px] ${fill}`} />
                 <Txt className="text-xs text-muted-foreground">{label}</Txt>
@@ -328,8 +360,8 @@ export default function HomeScreen() {
           groups={sixMonths.map((p) => ({
             label: p.label,
             values: [
-              { value: p.incomeCents, className: 'bg-primary' },
-              { value: p.expenseCents, className: 'bg-accent' },
+              { value: p.incomeCents, className: 'bg-green' },
+              { value: p.expenseCents, className: 'bg-accent/55' },
             ],
           }))}
         />

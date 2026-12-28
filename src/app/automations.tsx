@@ -9,12 +9,15 @@ import { Switch } from '@/components/ui/switch';
 import { useThemeColors } from '@/components/ui/theme-provider';
 import { addDuePayments } from '@/lib/automations';
 import { allowPaydayNotifications } from '@/lib/paydays';
-import { addDays, formatMoney, nextDate, scheduleText, shortDay, toDateKey } from '@/lib/finance';
+import { accountLabel, addDays, nextDate, scheduleText, shortDay, toDateKey } from '@/lib/finance';
+import { usePrivateMoney } from '@/lib/privacy';
 import { setAutomationOn, useSavedData, type Automation } from '@/lib/store';
 
 function AutomationCard({ automation }: { automation: Automation }) {
   const colors = useThemeColors();
-  const { settings, categories } = useSavedData();
+  const { settings, categories, accounts } = useSavedData();
+  const money = usePrivateMoney(settings.currency);
+  const account = accounts.find((a) => a.id === automation.accountId);
   const category = categories.find((c) => c.id === automation.categoryId);
   const name = category?.name ?? 'Income';
   const today = toDateKey(new Date());
@@ -39,9 +42,9 @@ function AutomationCard({ automation }: { automation: Automation }) {
           <Icon name={category?.icon ?? 'ellipsis'} color={colors.foreground} size={20} />
         </View>
         <View className="flex-1">
-          <Txt weight="600">{`${name} · ${formatMoney(automation.amountCents, settings.currency)}`}</Txt>
+          <Txt weight="600">{`${name} · ${money(automation.amountCents)}`}</Txt>
           <Txt className="text-xs text-muted-foreground">{scheduleText(automation)}</Txt>
-          <Txt className="text-xs text-muted-foreground">{automation.on ? `Next on ${shortDay(next)}` : 'Paused'}</Txt>
+          <Txt className="text-xs text-muted-foreground">{[automation.on ? `Next on ${shortDay(next)}` : 'Paused', account && `into ${accountLabel(account)}`].filter(Boolean).join(' · ')}</Txt>
         </View>
       </Pressable>
       <Switch accessibilityLabel={`${name} automation`} value={automation.on} onValueChange={toggle} />

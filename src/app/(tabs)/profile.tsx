@@ -17,7 +17,7 @@ import { showToast } from '@/lib/toast';
 function Row({ label, value, onPress }: { label: string; value?: string; onPress: () => void }) {
   const colors = useThemeColors();
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} className="min-h-14 flex-row items-center gap-2 rounded-[14px] border border-border bg-linear-to-b from-card to-card-end px-3.5">
+    <Pressable accessibilityRole="button" onPress={onPress} className="min-h-14 flex-row items-center gap-2 rounded-[14px] border border-border bg-card px-3.5">
       <Txt className="flex-1 text-[15px]">
         {label}
       </Txt>
@@ -68,6 +68,7 @@ export default function ProfileScreen() {
         <ThemeToggle />
       </Card>
       <Row label="Currency" value={currencySymbol(settings.currency)} onPress={() => router.push('/currency')} />
+      <Row label="Accounts" onPress={() => router.push('/accounts')} />
       <Row label="Categories" onPress={() => router.push('/categories')} />
       <Row label="Automations" onPress={() => router.push('/automations')} />
       <Card className="flex-row items-center justify-between">

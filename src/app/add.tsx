@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 
+import { AccountPicker, pickedAccount } from '@/components/bank-card';
 import { FormButtons, FormError, useSave } from '@/components/form';
 import { Bubble, Card, Choice, Field, Label, ProgressBar, Screen, ScreenTitle, Txt } from '@/components/parts';
 import { Button } from '@/components/ui/button';
@@ -18,11 +19,12 @@ const TYPES: { value: Type; label: string }[] = [
   { value: 'income', label: 'Income' },
   { value: 'goal', label: 'Goal' },
 ];
+const ACCOUNT_LABELS: Record<Type, string> = { expense: 'Paid with', income: 'Received in', goal: 'Taken from' };
 const QUICK_AMOUNTS = [10, 50, 100];
 
 export default function AddScreen() {
   const params = useLocalSearchParams<{ type?: Type; automation?: string; date?: string }>();
-  const { settings, categories, goals, goalEntries, automations } = useSavedData();
+  const { settings, categories, goals, goalEntries, automations, accounts } = useSavedData();
   // Set when Home asked about a payment that is due: the form starts filled in with it.
   const [due] = useState(() => {
     const automation = automations.find((a) => a.id === params.automation);
@@ -38,6 +40,7 @@ export default function AddScreen() {
   });
   const [categoryId, setCategoryId] = useState(due?.categoryId ?? '');
   const [goalId, setGoalId] = useState('');
+  const [accountId, setAccountId] = useState(due?.accountId);
   const { error, save } = useSave();
   const colors = useThemeColors();
 
@@ -58,9 +61,10 @@ export default function AddScreen() {
   function submit() {
     save(() => {
       const day = toDateKey(date);
-      if (isGoal) addGoalEntry({ goalId: goal?.id ?? '', amountCents: cents, date: day });
+      const account = pickedAccount(accounts, accountId)?.id;
+      if (isGoal) addGoalEntry({ goalId: goal?.id ?? '', amountCents: cents, date: day, accountId: account });
       else {
-        const transaction = { kind: type, amountCents: cents, categoryId: category.id, date: day, note: note.trim() };
+        const transaction = { kind: type, amountCents: cents, categoryId: category.id, date: day, note: note.trim(), accountId: account };
         if (due && type === 'income') confirmAutomation(due.id, due.date, transaction);
         else addTransaction(transaction);
       }
@@ -74,6 +78,7 @@ export default function AddScreen() {
   return (
     <Screen footer={<FormButtons soft saveLabel={saveLabel} onSave={submit} />}>
       <ScreenTitle title="Add transaction" />
+      <AccountPicker label={ACCOUNT_LABELS[type]} selected={accountId} onSelect={setAccountId} />
       <SegmentedControl<Type> options={TYPES} value={type} onValueChange={setType} />
 
       <View className="flex-row items-center justify-center gap-2 border-b border-border py-4">

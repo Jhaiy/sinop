@@ -3,7 +3,6 @@ import { router } from 'expo-router';
 import { Trash2 } from 'lucide-react-native';
 import { useState } from 'react';
 
-import { cn } from '@/lib/utils';
 import { Txt } from './parts';
 import { Button } from './ui/button';
 import { useThemeColors } from './ui/theme-provider';
@@ -65,7 +64,7 @@ export function FormButtons({ saveLabel, onSave, deleteLabel, onDelete, soft }: 
   return (
     <>
       {onDelete && <DeleteButton label={deleteLabel!} onDelete={onDelete} />}
-      <Button variant="outline" className={cn('min-h-[52px] flex-1', soft && 'bg-muted')} onPress={leaveForm}>
+      <Button variant="outline" fill={soft ? 'muted' : undefined} className="min-h-[52px] flex-1" onPress={leaveForm}>
         Cancel
       </Button>
       <Button variant={soft ? 'soft' : 'default'} className="min-h-[52px] flex-[2]" onPress={onSave}>

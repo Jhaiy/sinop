@@ -298,7 +298,7 @@ export default function Onboarding() {
       footer={
         <>
           {step > 0 && step < LAST_STEP && (
-            <Button variant="outline" className="min-h-[52px] flex-1 bg-muted" onPress={() => setStep(step - 1)}>
+            <Button variant="outline" fill="muted" className="min-h-[52px] flex-1" onPress={() => setStep(step - 1)}>
               Back
             </Button>
           )}

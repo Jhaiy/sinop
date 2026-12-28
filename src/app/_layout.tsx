@@ -9,6 +9,7 @@ import { AppState } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Uniwind } from 'uniwind';
 
+import { ThemeTransition } from '@/components/theme-transition';
 import { Toaster } from '@/components/toaster';
 import { addDuePayments } from '@/lib/automations';
 import { writeBackup } from '@/lib/backup';
@@ -63,24 +64,28 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <ThemeProvider value={{ ...base, colors: { ...base.colors, background } }}>
         <StatusBar style={theme === 'dark' ? 'light' : 'dark'} />
-        <Stack screenOptions={{ headerShown: false }}>
-          <Stack.Protected guard={onboarded}>
-            <Stack.Screen name="(tabs)" />
-            <Stack.Screen name="add" />
-            <Stack.Screen name="category" />
-            <Stack.Screen name="categories" />
-            <Stack.Screen name="amount" />
-            <Stack.Screen name="budget" />
-            <Stack.Screen name="goal" />
-            <Stack.Screen name="currency" />
-            <Stack.Screen name="automations" />
-            <Stack.Screen name="automation" />
-          </Stack.Protected>
-          <Stack.Protected guard={!onboarded}>
-            <Stack.Screen name="onboarding" />
-          </Stack.Protected>
-        </Stack>
-        <Toaster />
+        <ThemeTransition>
+          <Stack screenOptions={{ headerShown: false }}>
+            <Stack.Protected guard={onboarded}>
+              <Stack.Screen name="(tabs)" />
+              <Stack.Screen name="add" />
+              <Stack.Screen name="category" />
+              <Stack.Screen name="categories" />
+              <Stack.Screen name="amount" />
+              <Stack.Screen name="budget" />
+              <Stack.Screen name="goal" />
+              <Stack.Screen name="currency" />
+              <Stack.Screen name="automations" />
+              <Stack.Screen name="automation" />
+              <Stack.Screen name="accounts" />
+              <Stack.Screen name="account" />
+            </Stack.Protected>
+            <Stack.Protected guard={!onboarded}>
+              <Stack.Screen name="onboarding" />
+            </Stack.Protected>
+          </Stack>
+          <Toaster />
+        </ThemeTransition>
       </ThemeProvider>
     </GestureHandlerRootView>
   );

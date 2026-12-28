@@ -1,7 +1,7 @@
 // Pure calculations. Data comes in as arguments; nothing here reads storage.
 // Money is in whole cents. Days are 'YYYY-MM-DD', months are 'YYYY-MM'.
 
-import type { Budget, Goal, GoalEntry, PayFrequency, Transaction } from './store';
+import type { Account, Budget, Goal, GoalEntry, PayFrequency, Transaction } from './store';
 
 export type Milestone =
   | { type: 'spentLess'; percent: number }
@@ -78,6 +78,32 @@ export function totals(transactions: Transaction[]): { incomeCents: number; expe
   const incomeCents = sum(transactions.filter((t) => t.kind === 'income'));
   const expenseCents = sum(transactions.filter((t) => t.kind === 'expense'));
   return { incomeCents, expenseCents, balanceCents: incomeCents - expenseCents };
+}
+
+/** What the records against an account add up to: income in, expenses and goal money out. */
+export function accountFlow(accountId: string, transactions: Transaction[], entries: GoalEntry[], month = '9999-12'): number {
+  const mine = <T extends { accountId?: string; date: string }>(list: T[]) =>
+    list.filter((item) => item.accountId === accountId && item.date.slice(0, 7) <= month);
+  return totals(mine(transactions)).balanceCents - sum(mine(entries));
+}
+
+/** What an account holds, counting records up to the end of `month`. */
+export function accountBalance(account: Account, transactions: Transaction[], entries: GoalEntry[], month?: string): number {
+  return account.openingCents + accountFlow(account.id, transactions, entries, month);
+}
+
+/** "Everyday ··1234" for a card with its digits, otherwise just the name. */
+export function accountLabel({ type, name, last4 }: Account): string {
+  return type === 'card' && last4 ? `${name} ··${last4}` : name;
+}
+
+/** "Across 2 cards and 1 e-wallet". */
+export function accountSummary(accounts: Account[]): string {
+  const count = (type: Account['type'], noun: string) => {
+    const n = accounts.filter((a) => a.type === type).length;
+    return n ? `${n} ${noun}${n > 1 ? 's' : ''}` : '';
+  };
+  return `Across ${[count('card', 'card'), count('wallet', 'e-wallet')].filter(Boolean).join(' and ')}`;
 }
 
 /** Whole percent, or null when there is nothing to compare with. */
@@ -254,12 +280,15 @@ function ordinal(n: number): string {
   return `${n}${suffix}`;
 }
 
+/** The day a payday repeats on, without its month: "Friday" when weekly, else "23rd". */
+export function paydayText(frequency: Schedule['frequency'], day: string): string {
+  const [year, month, date] = day.split('-').map(Number);
+  return frequency === 'weekly' ? WEEKDAYS[new Date(year, month - 1, date).getDay()] : ordinal(date);
+}
+
 export function scheduleText({ frequency, dates }: Schedule): string {
-  if (frequency === 'weekly') {
-    const [year, month, date] = dates[0].split('-').map(Number);
-    return `Every ${WEEKDAYS[new Date(year, month - 1, date).getDay()]}`;
-  }
-  if (frequency === 'monthly') return `Monthly on the ${ordinal(Number(dates[0].slice(8)))}`;
+  if (frequency === 'weekly') return `Every ${paydayText(frequency, dates[0])}`;
+  if (frequency === 'monthly') return `Monthly on the ${paydayText(frequency, dates[0])}`;
   const [first, second] = dates.map((day) => Number(day.slice(8))).sort((a, b) => a - b);
   return `Twice a month on the ${ordinal(first)} and ${ordinal(second)}`;
 }

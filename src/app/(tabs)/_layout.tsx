@@ -1,13 +1,14 @@
 import { Tabs } from 'expo-router';
 import { ChartPie, House, Plus, Trophy, User, type LucideIcon } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Image, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { QuickAddMenu } from '@/components/quick-add';
 import { TabBar, TabBarItem } from '@/components/ui/tab-bar';
 import { useThemeColors } from '@/components/ui/theme-provider';
+import { useSavedData } from '@/lib/store';
 
 const TABS: Record<string, { label: string; icon: LucideIcon }> = {
   index: { label: 'Home', icon: House },
@@ -41,6 +42,7 @@ function BottomBar({ state, navigateToTab }: TabBarProps) {
   const insets = useSafeAreaInsets();
   const [menuOpen, setMenuOpen] = useState(false);
   const [height, setHeight] = useState(0);
+  const { photoUri } = useSavedData().settings;
 
   const items = state.routes.map((route, index) => {
     const { label, icon: TabIcon } = TABS[route.name];
@@ -53,7 +55,11 @@ function BottomBar({ state, navigateToTab }: TabBarProps) {
         icon={
           // The current tab sits on a round grey patch.
           <View className={active ? 'h-12 w-12 items-center justify-center rounded-full bg-border' : 'h-12 w-12 items-center justify-center'}>
-            <TabIcon color={active ? colors.foreground : colors.mutedForeground} size={24} />
+            {route.name === 'profile' && photoUri ? (
+              <Image source={{ uri: photoUri }} style={{ width: 28, height: 28, borderRadius: 14, opacity: active ? 1 : 0.7 }} />
+            ) : (
+              <TabIcon color={active ? colors.foreground : colors.mutedForeground} size={24} />
+            )}
           </View>
         }
         onPress={() => {

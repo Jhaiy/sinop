@@ -1,6 +1,7 @@
 import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 
-import { addDays, toDateKey } from '@/lib/finance';
+import { setAmountsShown } from '@/lib/privacy';
+import { addDays, paydayText, toDateKey } from '@/lib/finance';
 import { saveAutomation, saveSettings } from '@/lib/store';
 
 const storage: Map<string, string> = (globalThis as any).mockStorage;
@@ -15,6 +16,7 @@ const today = toDateKey(new Date());
 const salary = { categoryId: 'salary', amountCents: 300000, frequency: 'monthly' as const, dates: [today], askFirst: false };
 
 beforeEach(() => {
+  setAmountsShown(true);
   jest.spyOn(console, 'log').mockImplementation(() => {});
   jest.spyOn(console, 'error').mockImplementation(() => {});
   storage.clear();
@@ -86,4 +88,28 @@ it('offers to automate an income', async () => {
   await openAt('/add?type=income');
   await press('Get this regularly? Automate it');
   expect(screen.getByText('New automation')).toBeTruthy();
+});
+
+it('shows paydays without a month, and changes them only on Set date', async () => {
+  saveAutomation(salary, today);
+  const [automation] = saved('automations');
+  await openAt(`/automation?id=${automation.id}`);
+  const day = Number(today.slice(8));
+  const other = day === 10 ? 11 : 10;
+  const label = paydayText('monthly', today);
+  const otherLabel = paydayText('monthly', `${today.slice(0, 8)}${other}`);
+
+  const pick = async () => {
+    await press(label);
+    expect(screen.queryByLabelText('Next')).toBeNull();
+    await pressLabelled(`Day ${other}`);
+  };
+
+  await pick();
+  await pressLabelled('Close date picker');
+  expect(screen.getByText(label)).toBeTruthy();
+
+  await pick();
+  await press('Set date');
+  expect(screen.getByText(otherLabel)).toBeTruthy();
 });

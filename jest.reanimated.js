@@ -14,6 +14,7 @@ module.exports = {
   useAnimatedProps: () => ({}),
   useDerivedValue: (compute) => ({ value: compute() }),
   useAnimatedReaction: () => {},
+  useEvent: () => () => {},
   withTiming: identity,
   withSpring: identity,
   withDelay: (_, value) => value,
@@ -23,3 +24,5 @@ module.exports = {
   Easing: { inOut: identity, out: identity, in: identity, quad: identity, cubic: identity, linear: identity },
 };
 module.exports.withRepeat = identity;
+module.exports.FadeInDown = { delay: () => ({ duration: () => undefined }) };
+module.exports.SlideInDown = { duration: () => ({ easing: () => undefined }) };

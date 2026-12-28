@@ -74,7 +74,9 @@ function looksValid(data: unknown): data is SavedData {
   if (!record(data)) return false;
   const all = data as Record<string, unknown>;
   const lists = ['categories', 'transactions', 'goals', 'goalEntries', 'budgets', 'automations'];
-  return record(all.settings) && lists.every((key) => Array.isArray(all[key]) && (all[key] as unknown[]).every(record));
+  const list = (key: string) => Array.isArray(all[key]) && (all[key] as unknown[]).every(record);
+  // Older copies have no accounts.
+  return record(all.settings) && lists.every(list) && (all.accounts === undefined || list('accounts'));
 }
 
 /**

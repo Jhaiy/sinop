@@ -2,7 +2,7 @@
 // Set USE_MOCK_DATA to true, then edit the values below. It only works in development builds,
 // and only fills lists you have not saved anything to yet.
 
-import type { Automation, Budget, Goal, GoalEntry, Settings, Transaction } from './store';
+import type { Account, Automation, Budget, Goal, GoalEntry, Settings, Transaction } from './store';
 import type { ToastOptions } from './toast';
 
 export const USE_MOCK_DATA = false;
@@ -41,7 +41,13 @@ const automations: Automation[] = [
   { id: 'a1', categoryId: 'salary', amountCents: 350000, frequency: 'monthly', dates: [day(27)], askFirst: true, on: true, doneThrough: day(1) },
 ];
 
-export const MOCK_DATA = { settings, transactions, goals, goalEntries, budgets, automations };
+const accounts: Account[] = [
+  { id: 'c1', type: 'card', name: 'Everyday', last4: '1234', holder: 'Alex', network: 'Visa', shade: 0, openingCents: 100000 },
+  { id: 'c2', type: 'card', name: 'Savings', last4: '5678', holder: 'Alex', network: 'Mastercard', shade: 1, openingCents: 500000 },
+  { id: 'w1', type: 'wallet', name: 'GCash', last4: '', holder: '', network: '', shade: 0, openingCents: 20000 },
+];
+
+export const MOCK_DATA = { settings, transactions, goals, goalEntries, budgets, automations, accounts };
 
 /** Shown when the app opens, while USE_MOCK_DATA is on. Edit it to check each state, or set it to null. */
 export const MOCK_TOAST: ToastOptions | null = { state: 'success', title: 'Expense added', description: 'S$ 12.50 · Food' };

@@ -16,6 +16,9 @@ jest.mock('uniwind', () => ({ Uniwind: { setTheme: jest.fn() } }));
 jest.mock('react-native-worklets', () => require('react-native-worklets/src/mock'));
 jest.mock('react-native-reanimated', () => require('react-native-reanimated/mock'));
 
+// Taking a picture of the screen needs a device, so the theme changes at once in tests.
+jest.mock('@shopify/react-native-skia', () => ({ makeImageFromView: () => Promise.reject(new Error('No device')) }));
+
 // The charts draw with Skia, which needs a device. Tests check the numbers around them.
 function mockChart(testID) {
   const { View } = require('react-native');

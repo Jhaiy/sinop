@@ -4,7 +4,7 @@
 import Storage from 'expo-sqlite/kv-store';
 import { useSyncExternalStore } from 'react';
 
-import { addDays, dueDates } from './finance';
+import { accountFlow, addDays, dueDates } from './finance';
 import { MOCK_DATA, USE_MOCK_DATA } from './overrides';
 
 export type Kind = 'expense' | 'income';
@@ -27,10 +27,23 @@ export type Settings = {
   backupId?: string;
 };
 export type Category = { id: string; kind: Kind; name: string; icon: string };
+export type AccountType = 'card' | 'wallet';
+/** A bank card or e-wallet. `last4`, `holder`, `network` and `shade` are only shown for cards. */
+export type Account = {
+  id: string;
+  type: AccountType;
+  name: string;
+  last4: string;
+  holder: string;
+  network: string;
+  shade: number;
+  /** What it holds on top of the transactions recorded against it. */
+  openingCents: number;
+};
 /** `date` is a local calendar day, 'YYYY-MM-DD'. */
-export type Transaction = { id: string; kind: Kind; amountCents: number; categoryId: string; date: string; note: string };
+export type Transaction = { id: string; kind: Kind; amountCents: number; categoryId: string; date: string; note: string; accountId?: string };
 export type Goal = { id: string; name: string; icon: string; targetCents: number; startingCents: number; months: number };
-export type GoalEntry = { id: string; goalId: string; amountCents: number; date: string };
+export type GoalEntry = { id: string; goalId: string; amountCents: number; date: string; accountId?: string };
 export type Budget = { categoryId: string; limitCents: number; warnPercent?: number };
 /** Income added on each payday. Paydays up to `doneThrough` are already dealt with. */
 export type Automation = {
@@ -43,6 +56,8 @@ export type Automation = {
   askFirst: boolean;
   on: boolean;
   doneThrough: string;
+  /** Where the money is received. */
+  accountId?: string;
 };
 
 const DEFAULT_SETTINGS: Settings = {
@@ -80,6 +95,7 @@ const KEYS = {
   goalEntries: 'sinop.goalEntries',
   budgets: 'sinop.budgets',
   automations: 'sinop.automations',
+  accounts: 'sinop.accounts',
 } as const;
 
 const useMock = USE_MOCK_DATA && __DEV__;
@@ -246,6 +262,31 @@ export function getAutomations(): Automation[] {
   return read(KEYS.automations, useMock ? MOCK_DATA.automations : []);
 }
 
+export function getAccounts(): Account[] {
+  return read(KEYS.accounts, useMock ? MOCK_DATA.accounts : []);
+}
+
+/**
+ * Adds an account, or changes the one with `id`. `balanceCents` is what it holds now;
+ * leave it out to keep the balance of an existing account as it is.
+ */
+export function saveAccount(input: Omit<Account, 'id' | 'openingCents'>, balanceCents?: number, id?: string): Account {
+  const accounts = getAccounts();
+  const current = accounts.find((a) => a.id === id);
+  const details = { ...input, name: requireName(input.name) };
+  const flow = current ? accountFlow(current.id, getTransactions(), getGoalEntries()) : 0;
+  const openingCents = balanceCents === undefined ? (current?.openingCents ?? 0) : balanceCents - flow;
+  if (!current) return append(KEYS.accounts, accounts, { ...details, openingCents }, 'account');
+  const updated = { ...details, id: current.id, openingCents };
+  write(KEYS.accounts, accounts.map((a) => (a.id === id ? updated : a)), `updated account ${id}`);
+  return updated;
+}
+
+/** Its transactions stay; they just no longer belong to an account. */
+export function deleteAccount(id: string): void {
+  write(KEYS.accounts, getAccounts().filter((a) => a.id !== id), `deleted account ${id}`);
+}
+
 /** The later of the two, so a payday is never added twice. */
 function later(a: string, b: string): string {
   return a > b ? a : b;
@@ -310,7 +351,7 @@ export function runAutomations(today: string): Transaction[] {
     .flatMap((a) => {
       const due = dueDates(a, a.doneThrough, today);
       const added = due.map((date) =>
-        addPayday(a.id, date, { kind: 'income', amountCents: a.amountCents, categoryId: a.categoryId, date, note: '' })
+        addPayday(a.id, date, { kind: 'income', amountCents: a.amountCents, categoryId: a.categoryId, date, note: '', accountId: a.accountId })
       );
       if (due.length) changeAutomation(a.id, () => ({ doneThrough: today }), 'ran');
       return added;
@@ -326,6 +367,7 @@ export type SavedData = {
   goalEntries: GoalEntry[];
   budgets: Budget[];
   automations: Automation[];
+  accounts: Account[];
 };
 
 let snapshot: SavedData | null = null;
@@ -345,13 +387,14 @@ function getSnapshot(): SavedData {
     goalEntries: getGoalEntries(),
     budgets: getBudgets(),
     automations: getAutomations(),
+    accounts: getAccounts(),
   };
   return snapshot;
 }
 
 /** True until something worth keeping has been added. */
 export function isEmpty(): boolean {
-  return [getTransactions(), getGoals(), getGoalEntries(), getBudgets(), getAutomations()].every((list) => !list.length);
+  return [getTransactions(), getGoals(), getGoalEntries(), getBudgets(), getAutomations(), getAccounts()].every((list) => !list.length);
 }
 
 /** Replaces everything with a backup. The reminder has to be turned on again, as the phone forgot it. */
@@ -363,6 +406,8 @@ export function restoreData(data: SavedData): void {
   write(KEYS.goalEntries, data.goalEntries, 'restored goal entries');
   write(KEYS.budgets, data.budgets, 'restored budgets');
   write(KEYS.automations, data.automations, 'restored automations');
+  // Backups made before accounts existed have none.
+  write(KEYS.accounts, data.accounts ?? [], 'restored accounts');
   write(KEYS.settings, { ...data.settings, photoUri, remind: false }, 'restored settings');
 }
 

@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { AccountPicker, pickedAccount } from '@/components/bank-card';
 import { FormButtons, FormError, useSave } from '@/components/form';
 import { Card, Choice, Field, Label, Screen, ScreenTitle, Txt } from '@/components/parts';
 import { Icon } from '@/components/icons';
@@ -11,7 +12,7 @@ import { Switch } from '@/components/ui/switch';
 import { useThemeColors } from '@/components/ui/theme-provider';
 import { addDuePayments } from '@/lib/automations';
 import { allowPaydayNotifications } from '@/lib/paydays';
-import { addDays, currencySymbol, nextDate, scheduleText, shortDay, toCents, toDateKey } from '@/lib/finance';
+import { addDays, currencySymbol, nextDate, paydayText, scheduleText, shortDay, toCents, toDateKey } from '@/lib/finance';
 import { deleteAutomation, saveAutomation, useSavedData, type PayFrequency } from '@/lib/store';
 import { showToast } from '@/lib/toast';
 
@@ -28,7 +29,7 @@ function toDate(day: string): Date {
 
 export default function AutomationScreen() {
   const params = useLocalSearchParams<{ id?: string; category?: string }>();
-  const { settings, categories, automations } = useSavedData();
+  const { settings, categories, automations, accounts } = useSavedData();
   const options = categories.filter((c) => c.kind === 'income');
   const today = toDateKey(new Date());
   // Kept from the first render, so the screen does not change under the user while it closes after a delete.
@@ -42,6 +43,7 @@ export default function AutomationScreen() {
     return [first, editing?.dates[1] ?? addDays(first, 15)];
   });
   const [askFirst, setAskFirst] = useState(editing?.askFirst ?? false);
+  const [accountId, setAccountId] = useState(editing?.accountId);
   const { error, save } = useSave();
   const colors = useThemeColors();
 
@@ -51,15 +53,9 @@ export default function AutomationScreen() {
   const shorterMonths = frequency !== 'weekly' && dates.slice(0, twice ? 2 : 1).some((day) => Number(day.slice(8)) > 28);
   const name = options.find((c) => c.id === categoryId)?.name;
 
-  /** A saved date may be long past, so the button shows the next payday it stands for. */
-  const show = (date: Date) => {
-    const day = nextDate({ frequency: frequency === 'weekly' ? 'weekly' : 'monthly', dates: [toDateKey(date)] }, today);
-    return `${shortDay(day)} ${day.slice(0, 4)}`;
-  };
-
   function submit() {
     save(() => {
-      saveAutomation({ categoryId, amountCents: toCents(amount), frequency, dates, askFirst }, today, editing?.id);
+      saveAutomation({ categoryId, amountCents: toCents(amount), frequency, dates, askFirst, accountId: pickedAccount(accounts, accountId)?.id }, today, editing?.id);
       showToast({ state: 'success', title: 'Automation saved', description: name });
       addDuePayments();
       void allowPaydayNotifications();
@@ -79,8 +75,8 @@ export default function AutomationScreen() {
       <DatePicker
         value={toDate(dates[index])}
         onChange={(date) => setDates(dates.map((day, i) => (i === index ? toDateKey(date) : day)))}
-        min={toDate(today)}
-        formatDate={show}
+        repeats={frequency === 'weekly' ? 'weekly' : 'monthly'}
+        formatDate={(date) => paydayText(frequency, toDateKey(date))}
       />
     </View>
   );
@@ -89,6 +85,7 @@ export default function AutomationScreen() {
     <Screen
       footer={<FormButtons saveLabel={editing ? 'Save changes' : 'Turn on'} onSave={submit} deleteLabel="automation" onDelete={editing && remove} />}>
       <ScreenTitle plain title={editing ? 'Edit automation' : 'New automation'} />
+      <AccountPicker label="Received in" selected={accountId} onSelect={setAccountId} />
       <Label>Income type</Label>
       <View className="-m-1 flex-row flex-wrap">
         {options.map((c) => {

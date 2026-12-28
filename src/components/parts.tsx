@@ -1,16 +1,20 @@
 // Small building blocks shared by the screens.
 import { cn } from '@/lib/utils';
-import { Check, Moon, Sun, User } from 'lucide-react-native';
-import { useState } from 'react';
+import { Check, Eye, EyeOff, User } from 'lucide-react-native';
+import { useState, type ReactNode } from 'react';
 import { Image, Pressable, ScrollView, Text, View, type TextProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { CURRENCIES, formatMoney } from '@/lib/finance';
-import { saveSettings, useSavedData, type Category, type Transaction } from '@/lib/store';
+import { accountLabel, CURRENCIES, formatMoney } from '@/lib/finance';
+import { setAmountsShown, useAmountsShown, usePrivateMoney } from '@/lib/privacy';
+import { useSavedData, type Category, type Transaction } from '@/lib/store';
 import { Icon } from './icons';
+import { Squircle } from './squircle';
+import { switchTheme } from './theme-transition';
 import { Input } from './ui/input';
 import { SearchBar } from './ui/search-bar';
 import { useThemeColors } from './ui/theme-provider';
+import { ThemeSwitch } from './ui/theme-switch';
 
 const FONTS = { '400': 'Geist_400Regular', '500': 'Geist_500Medium', '600': 'Geist_600SemiBold', '700': 'Geist_700Bold' };
 
@@ -36,30 +40,39 @@ export function Screen({ children, footer }: { children: React.ReactNode; footer
   );
 }
 
-/** The round sun or moon button at the top of a screen. */
+/** The sun or moon button at the top of a screen. */
 export function ThemeToggle() {
   const { settings } = useSavedData();
-  const colors = useThemeColors();
   const isDark = settings.theme === 'dark';
-  const Shown = isDark ? Sun : Moon;
   return (
-    <Pressable
-      accessibilityRole="switch"
-      accessibilityState={{ checked: isDark }}
-      accessibilityLabel={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
-      className="h-11 w-11 items-center justify-center rounded-full border border-border bg-muted active:opacity-80"
+    <ThemeSwitch
+      isDark={isDark}
+      size={22}
+      className="min-h-11 min-w-11 active:opacity-60"
       hitSlop={4}
-      onPress={() => saveSettings({ theme: isDark ? 'light' : 'dark' })}>
-      <Shown color={colors.accent} size={20} />
+      onToggle={(event) => switchTheme(isDark ? 'light' : 'dark', event?.nativeEvent?.pageX, event?.nativeEvent?.pageY)}
+    />
+  );
+}
+
+/** The eye that hides or shows every balance, income figure and card number. */
+export function EyeButton({ size = 18 }: { size?: number }) {
+  const colors = useThemeColors();
+  const shown = useAmountsShown();
+  const Glyph = shown ? EyeOff : Eye;
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={shown ? 'Hide amounts' : 'Show amounts'} hitSlop={14} className="active:opacity-60" onPress={() => setAmountsShown(!shown)}>
+      <Glyph color={colors.mutedForeground} size={size} />
     </Pressable>
   );
 }
 
 /** `plain` leaves out the theme button, as the design does on its smaller forms. */
-export function ScreenTitle({ title, children, plain }: { title: string; children?: React.ReactNode; plain?: boolean }) {
+export function ScreenTitle({ title, leading, children, plain }: { title: string; leading?: ReactNode; children?: React.ReactNode; plain?: boolean }) {
   return (
     <View className="min-h-11 flex-row items-center justify-between gap-3">
-      <Txt weight="700" className="flex-1 text-[22px]" numberOfLines={1} accessibilityRole="header">
+      {leading}
+      <Txt weight="700" className="flex-1 text-[22px]" numberOfLines={1} adjustsFontSizeToFit={!!leading} minimumFontScale={0.7} accessibilityRole="header">
         {title}
       </Txt>
       {children ?? (!plain && <ThemeToggle />)}
@@ -67,15 +80,31 @@ export function ScreenTitle({ title, children, plain }: { title: string; childre
   );
 }
 
-const CARD = 'gap-2 rounded-[14px] border border-border bg-linear-to-b from-card to-card-end p-4';
+const CARD = 'gap-2 p-4';
+const PLAIN = 'rounded-[14px] border border-border bg-card';
 
-export function Card({ className, ...props }: React.ComponentProps<typeof View>) {
-  return <View className={cn(CARD, className)} {...props} />;
+type CardShape = {
+  /** Cards that hold a graph or chart have the squircle corners. */
+  chart?: boolean;
+};
+
+export function Card({ className, chart, children, ...props }: React.ComponentProps<typeof View> & CardShape) {
+  return (
+    <View className={cn(CARD, !chart && PLAIN, className)} {...props}>
+      {chart && <Squircle fill="card" stroke="border" />}
+      {children}
+    </View>
+  );
 }
 
 /** A card that opens something when tapped. */
-export function PressableCard({ className, ...props }: React.ComponentProps<typeof Pressable>) {
-  return <Pressable accessibilityRole="button" className={cn(CARD, 'active:opacity-80', className)} {...props} />;
+export function PressableCard({ className, chart, children, ...props }: Omit<React.ComponentProps<typeof Pressable>, 'children'> & CardShape & { children: React.ReactNode }) {
+  return (
+    <Pressable accessibilityRole="button" className={cn(CARD, !chart && PLAIN, 'active:opacity-80', className)} {...props}>
+      {chart && <Squircle fill="card" stroke="border" />}
+      {children}
+    </Pressable>
+  );
 }
 
 /** The small grey heading above a group of controls. */
@@ -94,13 +123,14 @@ export function Field({ label, suffix, ...props }: React.ComponentProps<typeof I
 }
 
 /** A row or grid of pill buttons where the chosen ones are filled in. */
-export function Choice({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+export function Choice({ label, icon, selected, onPress }: { label: string; icon?: ReactNode; selected: boolean; onPress: () => void }) {
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected }}
-      className={cn('min-h-12 flex-1 items-center justify-center rounded-xl border px-2', selected ? 'border-primary bg-primary' : 'border-border bg-muted')}>
+      className={cn('min-h-12 flex-1 items-center justify-center rounded-xl border px-2', selected ? 'border-primary bg-primary' : 'border-border bg-muted', icon ? 'gap-1 py-2' : '')}>
+      {icon}
       <Txt weight="600" className={cn('text-sm', selected && 'text-primary-foreground')}>
         {label}
       </Txt>
@@ -143,19 +173,20 @@ export function Bubble({ label, icon, selected, onPress, hideLabel, className }:
 }
 
 /** The profile picture, or the first letter of the name, or a placeholder. */
-export function ProfilePicture({ name, photoUri }: { name: string; photoUri?: string }) {
+export function ProfilePicture({ name, photoUri, size = 96 }: { name: string; photoUri?: string; size?: number }) {
   const colors = useThemeColors();
   const initial = name.trim().charAt(0).toUpperCase();
+  const box = { width: size, height: size };
   return (
-    <View className="h-24 w-24 items-center justify-center self-center overflow-hidden rounded-full bg-muted">
+    <View className="items-center justify-center self-center overflow-hidden rounded-full bg-muted" style={box}>
       {photoUri ? (
-        <Image source={{ uri: photoUri }} style={{ width: 96, height: 96 }} accessibilityLabel="Profile picture" />
+        <Image source={{ uri: photoUri }} style={box} accessibilityLabel="Profile picture" />
       ) : initial ? (
-        <Txt weight="700" className="text-3xl">
+        <Txt weight="700" style={{ fontSize: size * 0.32, lineHeight: size * 0.42 }}>
           {initial}
         </Txt>
       ) : (
-        <User size={36} color={colors.mutedForeground} />
+        <User size={size * 0.38} color={colors.mutedForeground} />
       )}
     </View>
   );
@@ -169,7 +200,7 @@ export function CurrencyList({ selected, onSelect }: { selected: string; onSelec
   const matches = CURRENCIES.filter((c) => `${c.code} ${c.name}`.toLowerCase().includes(wanted));
   return (
     <View className="gap-2">
-      <SearchBar className="flex-1 rounded-xl border border-border" value={query} onChangeText={setQuery} placeholder="Search name or code" accessibilityLabel="Search currency" />
+      <SearchBar className="flex-1" value={query} onChangeText={setQuery} placeholder="Search name or code" accessibilityLabel="Search currency" />
       {matches.map((currency) => (
         <Pressable
           key={currency.code}
@@ -202,7 +233,9 @@ export function TransactionRow({ transaction, category, currency, showDate }: {
   showDate?: boolean;
 }) {
   const colors = useThemeColors();
+  const account = useSavedData().accounts.find((a) => a.id === transaction.accountId);
   const categoryName = category?.name ?? 'Uncategorised';
+  const privateMoney = usePrivateMoney(currency);
   const sign = transaction.kind === 'income' ? '+' : '-';
   return (
     <View className="min-h-14 flex-row items-center gap-3">
@@ -212,19 +245,18 @@ export function TransactionRow({ transaction, category, currency, showDate }: {
       <View className="flex-1">
         <Txt weight="600">{transaction.note || categoryName}</Txt>
         <Txt className="text-xs text-muted-foreground">
-          {showDate ? `${categoryName} · ${transaction.date}` : categoryName}
+          {[categoryName, showDate && transaction.date, account && accountLabel(account)].filter(Boolean).join(' · ')}
         </Txt>
       </View>
-      <Txt weight="600">{`${sign} ${formatMoney(transaction.amountCents, currency)}`}</Txt>
+      <Txt weight="600">{`${sign} ${transaction.kind === 'income' ? privateMoney(transaction.amountCents) : formatMoney(transaction.amountCents, currency)}`}</Txt>
     </View>
   );
 }
 
-/** `strong` draws the fill in the darkest colour, to draw the eye. */
-export function ProgressBar({ percent, tall, strong = !tall }: { percent: number; tall?: boolean; strong?: boolean }) {
+export function ProgressBar({ percent, tall, color }: { percent: number; tall?: boolean; color?: string }) {
   return (
     <View className={cn('overflow-hidden rounded-full bg-border', tall ? 'h-2.5' : 'h-2')}>
-      <View className={cn('h-full rounded-full', strong ? 'bg-primary' : 'bg-accent')} style={{ width: `${Math.min(percent, 100)}%` }} />
+      <View className={'h-full rounded-full bg-green'} style={[{ width: `${Math.min(percent, 100)}%` }, color ? { backgroundColor: color } : null]} />
     </View>
   );
 }

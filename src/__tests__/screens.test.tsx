@@ -1,5 +1,6 @@
 import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 
+import { setAmountsShown } from '@/lib/privacy';
 import { addDays, toDateKey } from '@/lib/finance';
 import { addGoal, addTransaction, saveBudget, saveSettings } from '@/lib/store';
 
@@ -18,6 +19,7 @@ const income = (amountCents: number, note: string) =>
   addTransaction({ kind: 'income', amountCents, categoryId: 'salary', date: daysAgo(0), note });
 
 beforeEach(() => {
+  setAmountsShown(true);
   jest.spyOn(console, 'log').mockImplementation(() => {});
   storage.clear();
   // A write through the store drops its cached copy of the previous test's data.

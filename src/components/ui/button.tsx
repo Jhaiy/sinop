@@ -55,9 +55,12 @@ export interface ButtonProps
   icon?: React.ReactNode;
   iconAfter?: React.ReactNode;
   loading?: boolean;
+  /** A grey background, for the outline variant. */
+  fill?: "muted";
+  dashed?: boolean;
 }
 
-export function Button({ variant, size, className, textClassName, children, icon, iconAfter, loading, disabled, ...props }: ButtonProps) {
+export function Button({ variant, size, className, textClassName, children, icon, iconAfter, loading, disabled, fill, dashed, ...props }: ButtonProps) {
   const isDisabled = disabled || loading;
   const colors = useThemeColors();
   const onFilledBg = variant === "default" || variant === "destructive";
@@ -65,7 +68,7 @@ export function Button({ variant, size, className, textClassName, children, icon
 
   return (
     <Pressable
-      className={cn(buttonVariants({ variant, size }), isDisabled && "opacity-50", "active:opacity-80", className)}
+      className={cn(buttonVariants({ variant, size }), fill && "bg-muted", dashed && "border-dashed", isDisabled && "opacity-50", "active:opacity-80", className)}
       accessibilityRole="button"
       accessible={true}
       disabled={isDisabled}

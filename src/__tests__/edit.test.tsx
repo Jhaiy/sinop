@@ -1,5 +1,6 @@
 import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 
+import { setAmountsShown } from '@/lib/privacy';
 import { addTransaction, deleteCategory, getBudgets, getCategories, saveBudget, saveSettings, updateCategory } from '@/lib/store';
 
 const storage: Map<string, string> = (globalThis as any).mockStorage;
@@ -11,6 +12,7 @@ const pressLabelled = (label: string) => fireEvent.press(screen.getByLabelText(l
 const type = (label: string, text: string) => fireEvent.changeText(screen.getByLabelText(label), text);
 
 beforeEach(() => {
+  setAmountsShown(true);
   jest.spyOn(console, 'log').mockImplementation(() => {});
   jest.spyOn(console, 'error').mockImplementation(() => {});
   storage.clear();
@@ -51,9 +53,12 @@ describe('editing amounts', () => {
   it('sets the current balance without touching transactions', async () => {
     spend(500);
     await openAt('/');
-    await pressLabelled('Edit current balance');
+    await pressLabelled('Open accounts');
+    await press('Set the balance without accounts');
     await type('Current balance', '100');
     await press('Save balance');
+    expect(screen.getByTestId('total-balance')).toHaveTextContent('S$ 100');
+    await press('Done');
     expect(screen.getByTestId('balance')).toHaveTextContent('S$ 100');
     expect(saved('transactions')).toHaveLength(1);
   });

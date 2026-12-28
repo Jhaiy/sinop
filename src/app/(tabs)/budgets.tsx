@@ -22,7 +22,7 @@ function UsedRing({ percent }: { percent: number }) {
           cy={42}
           r={35}
           fill="none"
-          stroke={colors.accent}
+          stroke={colors.green}
           strokeWidth={10}
           strokeLinecap="round"
           strokeDasharray={`${(Math.min(percent, 100) / 100) * around} ${around}`}
@@ -53,6 +53,7 @@ export default function BudgetsScreen() {
     <Screen>
       <ScreenTitle title="Budgets" />
       <PressableCard
+        chart
         accessibilityLabel="Edit left to spend this month"
         className="flex-row items-center justify-between gap-3 py-3.5"
         onPress={() => router.push('/amount?kind=left')}>
@@ -86,15 +87,15 @@ export default function BudgetsScreen() {
             <Txt className="flex-1 text-right text-[15px] text-muted-foreground">{`${money(row.spentCents)} / ${money(row.budget.limitCents)}`}</Txt>
             <Pencil color={colors.mutedForeground} size={14} />
           </View>
-          <ProgressBar percent={row.percent} tall strong={row.nearLimit} />
+          <ProgressBar percent={row.percent} tall color={row.nearLimit ? colors.destructive : undefined} />
         </PressableCard>
       ))}
 
       <View className="flex-row gap-2.5">
-        <Button variant="outline" className="flex-1 border-dashed bg-muted" onPress={() => router.push('/budget')}>
+        <Button variant="outline" fill="muted" dashed className="flex-1" onPress={() => router.push('/budget')}>
           + New budget
         </Button>
-        <Button variant="outline" className="flex-1 border-dashed bg-muted" onPress={() => router.push('/goal')}>
+        <Button variant="outline" fill="muted" dashed className="flex-1" onPress={() => router.push('/goal')}>
           + New goal
         </Button>
       </View>
