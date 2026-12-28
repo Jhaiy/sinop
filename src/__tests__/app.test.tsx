@@ -137,7 +137,7 @@ describe('tabs', () => {
 
   it('moves between tabs', async () => {
     await openApp();
-    await pressLabelled('Budgets');
+    await pressLabelled('Plans');
     expect(screen).toHavePathname('/budgets');
     await pressLabelled('Profile');
     expect(screen).toHavePathname('/profile');

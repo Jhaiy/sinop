@@ -9,6 +9,7 @@ import { Card, EyeButton, ProfilePicture, ProgressBar, Screen, ScreenTitle, Tran
 import { SearchBar } from '@/components/ui/search-bar';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { useThemeColors } from '@/components/ui/theme-provider';
+import { TourTarget } from '@/components/tour';
 import {
   addDays, flowSeries, inMonth, percentChange, previousMonth, toDateKey, totals,
 } from '@/lib/finance';
@@ -184,7 +185,9 @@ export default function MilestonesScreen() {
   return (
     <Screen>
       <ScreenTitle title="Milestones" />
-      <SegmentedControl<Tab> options={TABS} value={tab} onValueChange={(next) => router.setParams({ tab: next })} />
+      <TourTarget id="milestones.tabs">
+        <SegmentedControl<Tab> options={TABS} value={tab} onValueChange={(next) => router.setParams({ tab: next })} />
+      </TourTarget>
       {tab === 'feed' ? <Feed /> : <Ledger key={tab} kind={tab} />}
     </Screen>
   );

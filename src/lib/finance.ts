@@ -170,7 +170,7 @@ export function leftToSpend(
 }
 
 export function goalProgress(goal: Goal, entries: GoalEntry[]): { savedCents: number; percent: number } {
-  const savedCents = goal.startingCents + sum(entries.filter((e) => e.goalId === goal.id));
+  const savedCents = Math.max(goal.startingCents + sum(entries.filter((e) => e.goalId === goal.id)), 0);
   return { savedCents, percent: Math.min(percentOf(savedCents, goal.targetCents), 100) };
 }
 

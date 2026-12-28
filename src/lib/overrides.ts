@@ -7,6 +7,9 @@ import type { ToastOptions } from './toast';
 
 export const USE_MOCK_DATA = false;
 
+/** The first-visit walkthrough on each page. */
+export const SHOW_TOURS = true;
+
 /** A day `daysAgo` before today, so the mock data always looks recent. */
 function day(daysAgo: number): string {
   const date = new Date();

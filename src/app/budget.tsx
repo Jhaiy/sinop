@@ -8,6 +8,7 @@ import { FormButtons, FormError, useSave } from '@/components/form';
 import { Card, Choice, Label, Screen, ScreenTitle, Txt } from '@/components/parts';
 import { Icon } from '@/components/icons';
 import { useThemeColors } from '@/components/ui/theme-provider';
+import { TourTarget } from '@/components/tour';
 import { currencySymbol, toCents } from '@/lib/finance';
 import { deleteBudget, saveBudget, useSavedData, type Category } from '@/lib/store';
 import { showToast } from '@/lib/toast';
@@ -85,25 +86,27 @@ export default function BudgetScreen() {
           <CategoryTile key={c.id} category={c} selected={c.id === categoryId} onPress={() => setCategoryId(c.id)} />
         ))}
       </View>
-      <Card className="items-center gap-2.5">
-        <Label>{`Monthly limit (${currencySymbol(settings.currency)})`}</Label>
-        <View className="w-full flex-row items-center gap-3">
-          <StepButton label="Lower by 50" icon={<Minus size={22} color={colors.foreground} />} onPress={() => step(-STEP_CENTS)} />
-          <TextInput
-            accessibilityLabel="Monthly limit"
-            className="min-w-0 flex-1 p-0 text-center text-4xl text-foreground"
-            style={{ fontFamily: 'Geist_700Bold' }}
-            keyboardType="decimal-pad"
-            placeholder="0"
-            placeholderTextColor={colors.mutedForeground}
-            cursorColor={colors.foreground}
-            maxLength={12}
-            value={limit}
-            onChangeText={setLimit}
-          />
-          <StepButton label="Raise by 50" icon={<Plus size={22} color={colors.foreground} />} onPress={() => step(STEP_CENTS)} />
-        </View>
-      </Card>
+      <TourTarget id="budget.limit">
+        <Card className="items-center gap-2.5">
+          <Label>{`Monthly limit (${currencySymbol(settings.currency)})`}</Label>
+          <View className="w-full flex-row items-center gap-3">
+            <StepButton label="Lower by 50" icon={<Minus size={22} color={colors.foreground} />} onPress={() => step(-STEP_CENTS)} />
+            <TextInput
+              accessibilityLabel="Monthly limit"
+              className="min-w-0 flex-1 p-0 text-center text-4xl text-foreground"
+              style={{ fontFamily: 'Geist_700Bold' }}
+              keyboardType="decimal-pad"
+              placeholder="0"
+              placeholderTextColor={colors.mutedForeground}
+              cursorColor={colors.foreground}
+              maxLength={12}
+              value={limit}
+              onChangeText={setLimit}
+            />
+            <StepButton label="Raise by 50" icon={<Plus size={22} color={colors.foreground} />} onPress={() => step(STEP_CENTS)} />
+          </View>
+        </Card>
+      </TourTarget>
       <FormError message={error} />
       <Label>Warn me when I have used</Label>
       <View className="flex-row gap-2">

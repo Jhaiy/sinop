@@ -6,6 +6,7 @@ import { TextInput } from 'react-native';
 import { FormButtons, FormError, useSave } from '@/components/form';
 import { Card, Label, Screen, ScreenTitle, Txt } from '@/components/parts';
 import { useThemeColors } from '@/components/ui/theme-provider';
+import { TourTarget } from '@/components/tour';
 import { currencySymbol, inMonth, leftToSpend, toCents, toDateKey, totals } from '@/lib/finance';
 import { saveSettings, useSavedData } from '@/lib/store';
 import { showToast } from '@/lib/toast';
@@ -43,21 +44,23 @@ export default function AmountScreen() {
   return (
     <Screen footer={<FormButtons saveLabel={isLeft ? 'Save amount' : 'Save balance'} onSave={submit} />}>
       <ScreenTitle plain title={isLeft ? 'Edit left to spend' : 'Edit balance'} />
-      <Card className="items-center py-6">
-        <Label>{`${label} (${currencySymbol(settings.currency)})`}</Label>
-        <TextInput
-          accessibilityLabel={label}
-          className="w-full p-0 text-center text-[40px] text-foreground"
-          style={{ fontFamily: 'Geist_600SemiBold' }}
-          keyboardType="decimal-pad"
-          placeholder="0"
-          placeholderTextColor={colors.mutedForeground}
-          cursorColor={colors.foreground}
-          maxLength={12}
-          value={amount}
-          onChangeText={setAmount}
-        />
-      </Card>
+      <TourTarget id="amount.value">
+        <Card className="items-center py-6">
+          <Label>{`${label} (${currencySymbol(settings.currency)})`}</Label>
+          <TextInput
+            accessibilityLabel={label}
+            className="w-full p-0 text-center text-[40px] text-foreground"
+            style={{ fontFamily: 'Geist_600SemiBold' }}
+            keyboardType="decimal-pad"
+            placeholder="0"
+            placeholderTextColor={colors.mutedForeground}
+            cursorColor={colors.foreground}
+            maxLength={12}
+            value={amount}
+            onChangeText={setAmount}
+          />
+        </Card>
+      </TourTarget>
       <FormError message={error} />
       <Txt className="text-[13px] text-muted-foreground">
         {isLeft

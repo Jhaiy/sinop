@@ -6,6 +6,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-na
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { QuickAddMenu } from '@/components/quick-add';
+import { TourTarget } from '@/components/tour';
 import { TabBar, TabBarItem } from '@/components/ui/tab-bar';
 import { useThemeColors } from '@/components/ui/theme-provider';
 import { useSavedData } from '@/lib/store';
@@ -13,7 +14,7 @@ import { useSavedData } from '@/lib/store';
 const TABS: Record<string, { label: string; icon: LucideIcon }> = {
   index: { label: 'Home', icon: House },
   milestones: { label: 'Milestones', icon: Trophy },
-  budgets: { label: 'Budgets', icon: ChartPie },
+  budgets: { label: 'Plans', icon: ChartPie },
   profile: { label: 'Profile', icon: User },
 };
 
@@ -80,7 +81,11 @@ function BottomBar({ state, navigateToTab }: TabBarProps) {
           accessibilityLabel={menuOpen ? 'Close' : 'Add'}
           accessibilityRole="button"
           accessibilityState={{ expanded: menuOpen }}
-          icon={<AddIcon open={menuOpen} />}
+          icon={
+            <TourTarget id="home.add">
+              <AddIcon open={menuOpen} />
+            </TourTarget>
+          }
           onPress={() => setMenuOpen(!menuOpen)}
         />
         {items.slice(2)}

@@ -6,6 +6,7 @@ import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { CARD_SHADES, FlipCard } from '@/components/bank-card';
 import { FormButtons, FormError, useSave } from '@/components/form';
 import { NetworkLogo, WalletLogo } from '@/components/network-logo';
+import { TourTarget } from '@/components/tour';
 import { Choice, EyeButton, Field, Label, Screen, ScreenTitle, Txt } from '@/components/parts';
 import { useThemeColors } from '@/components/ui/theme-provider';
 import { accountBalance, currencySymbol, toCents } from '@/lib/finance';
@@ -74,10 +75,12 @@ export default function AccountScreen() {
     <Screen
       footer={<FormButtons saveLabel={editing ? 'Save changes' : `Add ${noun}`} onSave={submit} deleteLabel="account" onDelete={editing && remove} />}>
       <ScreenTitle plain title={`${editing ? 'Edit' : 'Add'} ${noun}`}>{editing && <EyeButton size={22} />}</ScreenTitle>
-      <View className="flex-row gap-2">
-        <Choice label="Bank card" selected={isCard} onPress={() => setType('card')} />
-        <Choice label="E-wallet" selected={!isCard} onPress={() => setType('wallet')} />
-      </View>
+      <TourTarget id="account.type">
+        <View className="flex-row gap-2">
+          <Choice label="Bank card" selected={isCard} onPress={() => setType('card')} />
+          <Choice label="E-wallet" selected={!isCard} onPress={() => setType('wallet')} />
+        </View>
+      </TourTarget>
       <FormError message={error} />
 
       {isCard ? (
