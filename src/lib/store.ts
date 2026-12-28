@@ -4,7 +4,7 @@
 import Storage from 'expo-sqlite/kv-store';
 import { useSyncExternalStore } from 'react';
 
-import { accountFlow, addDays, dueDates } from './finance';
+import { accountFlow, addDays, dueDates, goalProgress } from './finance';
 import { MOCK_DATA, USE_MOCK_DATA } from './overrides';
 
 export type Kind = 'expense' | 'income';
@@ -22,6 +22,8 @@ export type Settings = {
   /** What the user's correction adds to the balance worked out from transactions. */
   balanceAdjustmentCents: number;
   onboarded: boolean;
+  /** Pages whose first-visit walkthrough was finished or skipped. */
+  seenTours?: string[];
   /** The folder backups are written to, and the name this install uses there. */
   backupDir?: string;
   backupId?: string;
@@ -232,6 +234,19 @@ export function addGoal(goal: Omit<Goal, 'id'>): Goal {
   return append(KEYS.goals, getGoals(), { ...goal, name: requireName(goal.name) }, 'goal');
 }
 
+/** `savedCents` is what the goal holds now; leave it out to keep that as it is. */
+export function updateGoal(id: string, changes: Omit<Goal, 'id' | 'startingCents'>, savedCents?: number): Goal {
+  const goals = getGoals();
+  const current = goals.find((g) => g.id === id);
+  if (!current) throw new Error('That goal no longer exists');
+  requireAmount(changes.targetCents);
+  const added = goalProgress(current, getGoalEntries()).savedCents - current.startingCents;
+  const startingCents = savedCents === undefined ? current.startingCents : savedCents - added;
+  const updated = { ...current, ...changes, name: requireName(changes.name), startingCents };
+  write(KEYS.goals, goals.map((g) => (g.id === id ? updated : g)), `updated goal ${id}`);
+  return updated;
+}
+
 export function getGoalEntries(): GoalEntry[] {
   return read(KEYS.goalEntries, useMock ? MOCK_DATA.goalEntries : []);
 }
@@ -240,6 +255,12 @@ export function addGoalEntry(entry: Omit<GoalEntry, 'id'>): GoalEntry {
   requireAmount(entry.amountCents);
   if (!getGoals().some((g) => g.id === entry.goalId)) throw new Error('Choose a goal first');
   return append(KEYS.goalEntries, getGoalEntries(), entry, 'goal entry');
+}
+
+/** The money added to it goes too, so it returns to the accounts it was taken from. */
+export function deleteGoal(id: string): void {
+  write(KEYS.goalEntries, getGoalEntries().filter((e) => e.goalId !== id), `deleted entries for goal ${id}`);
+  write(KEYS.goals, getGoals().filter((g) => g.id !== id), `deleted goal ${id}`);
 }
 
 export function getBudgets(): Budget[] {

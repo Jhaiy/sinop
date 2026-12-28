@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-picker';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { useThemeColors } from '@/components/ui/theme-provider';
+import { TourTarget } from '@/components/tour';
 import { currencySymbol, formatMoney, goalProgress, toCents, toDateKey } from '@/lib/finance';
 import { addGoalEntry, addTransaction, confirmAutomation, useSavedData, type Kind } from '@/lib/store';
 import { showToast } from '@/lib/toast';
@@ -23,7 +24,7 @@ const ACCOUNT_LABELS: Record<Type, string> = { expense: 'Paid with', income: 'Re
 const QUICK_AMOUNTS = [10, 50, 100];
 
 export default function AddScreen() {
-  const params = useLocalSearchParams<{ type?: Type; automation?: string; date?: string }>();
+  const params = useLocalSearchParams<{ type?: Type; automation?: string; date?: string; goal?: string }>();
   const { settings, categories, goals, goalEntries, automations, accounts } = useSavedData();
   // Set when Home asked about a payment that is due: the form starts filled in with it.
   const [due] = useState(() => {
@@ -39,7 +40,7 @@ export default function AddScreen() {
     return new Date(year, month - 1, day);
   });
   const [categoryId, setCategoryId] = useState(due?.categoryId ?? '');
-  const [goalId, setGoalId] = useState('');
+  const [goalId, setGoalId] = useState(params.goal ?? '');
   const [accountId, setAccountId] = useState(due?.accountId);
   const { error, save } = useSave();
   const colors = useThemeColors();
@@ -79,25 +80,29 @@ export default function AddScreen() {
     <Screen footer={<FormButtons soft saveLabel={saveLabel} onSave={submit} />}>
       <ScreenTitle title="Add transaction" />
       <AccountPicker label={ACCOUNT_LABELS[type]} selected={accountId} onSelect={setAccountId} />
-      <SegmentedControl<Type> options={TYPES} value={type} onValueChange={setType} />
+      <TourTarget id="add.type">
+        <SegmentedControl<Type> options={TYPES} value={type} onValueChange={setType} />
+      </TourTarget>
 
-      <View className="flex-row items-center justify-center gap-2 border-b border-border py-4">
-        <Txt weight="700" className="text-[40px]">
-          {symbol}
-        </Txt>
-        <TextInput
-          accessibilityLabel="Amount"
-          className="min-w-24 p-0 text-[40px] text-foreground"
-          style={{ fontFamily: 'Geist_700Bold' }}
-          keyboardType="decimal-pad"
-          placeholder="0.00"
-          placeholderTextColor={colors.mutedForeground}
-          cursorColor={colors.foreground}
-          maxLength={12}
-          value={amount}
-          onChangeText={setAmount}
-        />
-      </View>
+      <TourTarget id="add.amount">
+        <View className="flex-row items-center justify-center gap-2 border-b border-border py-4">
+          <Txt weight="700" className="text-[40px]">
+            {symbol}
+          </Txt>
+          <TextInput
+            accessibilityLabel="Amount"
+            className="min-w-24 p-0 text-[40px] text-foreground"
+            style={{ fontFamily: 'Geist_700Bold' }}
+            keyboardType="decimal-pad"
+            placeholder="0.00"
+            placeholderTextColor={colors.mutedForeground}
+            cursorColor={colors.foreground}
+            maxLength={12}
+            value={amount}
+            onChangeText={setAmount}
+          />
+        </View>
+      </TourTarget>
       <FormError message={error} />
 
       {isGoal ? (

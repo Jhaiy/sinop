@@ -5,6 +5,7 @@ import { Pressable, useWindowDimensions, View } from 'react-native';
 
 import { FlipCard } from '@/components/bank-card';
 import { leaveForm } from '@/components/form';
+import { TourTarget } from '@/components/tour';
 import { EyeButton, PressableCard, Screen, ScreenTitle, Txt } from '@/components/parts';
 import { Button } from '@/components/ui/button';
 import { useThemeColors } from '@/components/ui/theme-provider';
@@ -34,21 +35,25 @@ export default function AccountsScreen() {
           <Button variant="outline" className="min-h-[52px] w-28" onPress={leaveForm}>
             Done
           </Button>
-          <Button className="min-h-[52px] flex-1" onPress={() => router.push('/account')}>
-            + Add account
-          </Button>
+          <TourTarget id="accounts.new" style={{ flex: 1 }}>
+            <Button className="min-h-[52px] flex-1" onPress={() => router.push('/account')}>
+              + Add account
+            </Button>
+          </TourTarget>
         </>
       }>
       <ScreenTitle plain title="Accounts" />
-      <View>
-        <View className="flex-row items-center gap-3">
-          <Txt className="text-[13px] text-muted-foreground">Total balance</Txt>
-          <EyeButton />
+      <TourTarget id="accounts.total">
+        <View>
+          <View className="flex-row items-center gap-3">
+            <Txt className="text-[13px] text-muted-foreground">Total balance</Txt>
+            <EyeButton />
+          </View>
+          <Txt weight="700" className="text-3xl" testID="total-balance">
+            {money(total)}
+          </Txt>
         </View>
-        <Txt weight="700" className="text-3xl" testID="total-balance">
-          {money(total)}
-        </Txt>
-      </View>
+      </TourTarget>
 
       {!accounts.length && (
         <>

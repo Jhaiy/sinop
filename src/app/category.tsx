@@ -7,6 +7,7 @@ import { Icon } from '@/components/icons';
 import { Field, Label, Screen, ScreenTitle, Txt } from '@/components/parts';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { useThemeColors } from '@/components/ui/theme-provider';
+import { TourTarget } from '@/components/tour';
 import { addCategory, deleteCategory, updateCategory, useSavedData, type Kind } from '@/lib/store';
 import { showToast } from '@/lib/toast';
 
@@ -68,7 +69,9 @@ export default function CategoryScreen() {
         </View>
         <Txt weight="600">{name.trim() || 'Category name'}</Txt>
       </View>
-      <Field label="Name" placeholder={kind === 'income' ? 'e.g. Bonus' : 'e.g. Coffee'} maxLength={16} value={name} onChangeText={setName} />
+      <TourTarget id="category.name">
+        <Field label="Name" placeholder={kind === 'income' ? 'e.g. Bonus' : 'e.g. Coffee'} maxLength={16} value={name} onChangeText={setName} />
+      </TourTarget>
       <FormError message={error} />
       <Label>Choose an icon</Label>
       <View className="flex-row flex-wrap">

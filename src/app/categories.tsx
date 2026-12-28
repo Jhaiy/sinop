@@ -9,6 +9,7 @@ import { PressableCard, Screen, ScreenTitle, Txt } from '@/components/parts';
 import { Button } from '@/components/ui/button';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { useThemeColors } from '@/components/ui/theme-provider';
+import { TourTarget } from '@/components/tour';
 import { useSavedData, type Kind } from '@/lib/store';
 
 const KINDS: { value: Kind; label: string }[] = [
@@ -29,13 +30,17 @@ export default function CategoriesScreen() {
           <Button variant="outline" className="min-h-[52px] flex-1" onPress={leaveForm}>
             Done
           </Button>
-          <Button className="min-h-[52px] flex-[2]" onPress={() => router.push(`/category?type=${kind}`)}>
-            + New category
-          </Button>
+          <TourTarget id="categories.new" style={{ flex: 2 }}>
+            <Button className="min-h-[52px] flex-[2]" onPress={() => router.push(`/category?type=${kind}`)}>
+              + New category
+            </Button>
+          </TourTarget>
         </>
       }>
       <ScreenTitle plain title="Categories" />
-      <SegmentedControl<Kind> options={KINDS} value={kind} onValueChange={setKind} />
+      <TourTarget id="categories.kind">
+        <SegmentedControl<Kind> options={KINDS} value={kind} onValueChange={setKind} />
+      </TourTarget>
       {categories
         .filter((c) => c.kind === kind)
         .map((c) => (

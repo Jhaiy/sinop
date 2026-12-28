@@ -8,7 +8,8 @@ import { Bars } from '@/components/bars';
 import { DuePayments } from '@/components/due-payments';
 import { Icon } from '@/components/icons';
 import { RecentMilestone, StreakAvatar } from '@/components/milestones';
-import { Card, Choice, EyeButton, ProgressBar, Screen, ScreenTitle, ThemeToggle, TransactionRow, Txt } from '@/components/parts';
+import { TourTarget } from '@/components/tour';
+import { Card, Choice, DeleteButton, EyeButton, ProgressBar, Screen, ScreenTitle, ThemeToggle, TransactionRow, Txt } from '@/components/parts';
 import { AreaChart } from '@/components/ui/area-chart';
 import { PieChart } from '@/components/ui/pie-chart';
 import { useThemeColors } from '@/components/ui/theme-provider';
@@ -17,7 +18,8 @@ import {
   savedByMonth, spendingByCategory, spendingByWeek, toDateKey, totals, type FlowRange,
 } from '@/lib/finance';
 import { useAmountsShown, usePrivateMoney } from '@/lib/privacy';
-import { useSavedData, type Transaction } from '@/lib/store';
+import { deleteGoal, useSavedData, type Goal, type Transaction } from '@/lib/store';
+import { showToast } from '@/lib/toast';
 
 const RANGES: { value: FlowRange; label: string }[] = [
   { value: '6months', label: 'Last 6 months' },
@@ -118,12 +120,25 @@ function GoalProgress({ today }: { today: string }) {
   const savedPerMonth = savedByMonth(shown, goalEntries, months);
   const current = savedPerMonth[savedPerMonth.length - 1];
   const percent = target ? Math.round((current / target) * 100) : 0;
+  const focusedGoal = goals.find((g) => g.id === focusedId);
+
+  function remove(goal: Goal) {
+    deleteGoal(goal.id);
+    showToast({ state: 'success', title: 'Goal deleted', description: goal.name });
+  }
   const points = months.map((month, i) => ({ label: monthName(month), value: target ? (savedPerMonth[i] / target) * 100 : 0 }));
   const targetLine = points.map((point) => ({ ...point, value: 100 }));
 
   return (
     <Card chart>
-      <ChartTitle title="Goal progress" hint={shown.length === 1 ? shown[0].name : 'All goals'} />
+      <View className="flex-row items-center justify-between gap-2">
+        <ChartTitle title="Goal progress" hint={shown.length === 1 ? shown[0].name : 'All goals'} />
+        <Pressable accessibilityRole="link" hitSlop={14} onPress={() => router.push('/budgets?tab=goals')}>
+          <Txt weight="600" className="text-[13px] underline">
+            Manage
+          </Txt>
+        </Pressable>
+      </View>
       {goals.length === 0 ? (
         <Txt className="text-muted-foreground">No goals yet.</Txt>
       ) : (
@@ -164,6 +179,12 @@ function GoalProgress({ today }: { today: string }) {
               </Pressable>
             );
           })}
+          {focusedGoal && (
+            <View className="flex-row justify-end">
+              {/* Keyed, so picking another goal asks for the second tap again. */}
+              <DeleteButton key={focusedGoal.id} label="goal" onDelete={() => remove(focusedGoal)} />
+            </View>
+          )}
         </>
       )}
       <Pressable accessibilityRole="link" className="min-h-12 items-center justify-center rounded-[10px] border border-border bg-muted" onPress={() => router.push('/goal')}>
@@ -261,44 +282,50 @@ export default function HomeScreen() {
       <DuePayments />
 
       <Animated.View entering={rise(0)}>
-        {/* The eye sits beside the two tappable parts, not inside them, so it can be pressed and read out on its own. */}
-        <Card>
-          <View className="flex-row items-center justify-between gap-2">
-            <View className="flex-row items-center gap-3">
-              <Pressable accessibilityRole="button" accessibilityLabel="Edit balance" hitSlop={12} className="flex-row items-center gap-2 active:opacity-80" onPress={openAccounts}>
-                <Txt className="text-[13px] text-muted-foreground">Balance</Txt>
-                <Pencil color={colors.mutedForeground} size={16} />
-              </Pressable>
-              <EyeButton />
+        <TourTarget id="home.balance">
+          {/* The eye sits beside the two tappable parts, not inside them, so it can be pressed and read out on its own. */}
+          <Card>
+            <View className="flex-row items-center justify-between gap-2">
+              <View className="flex-row items-center gap-3">
+                <Pressable accessibilityRole="button" accessibilityLabel="Edit balance" hitSlop={12} className="flex-row items-center gap-2 active:opacity-80" onPress={openAccounts}>
+                  <Txt className="text-[13px] text-muted-foreground">Balance</Txt>
+                  <Pencil color={colors.mutedForeground} size={16} />
+                </Pressable>
+                <EyeButton />
+              </View>
+              <ChangeTag change={balanceChange} />
             </View>
-            <ChangeTag change={balanceChange} />
-          </View>
-          <Pressable accessibilityRole="button" accessibilityLabel="Open accounts" className="gap-2 active:opacity-80" onPress={openAccounts}>
-            <Txt weight="600" className="text-3xl" testID="balance">
-              {money(balance)}
-            </Txt>
-            {balanceChange === null ? (
-              <Txt className="text-xs text-muted-foreground">{changeLabel(balanceChange)}</Txt>
-            ) : (
-              <>
-                <Txt weight="500" className="mt-2 text-[13px]">{`Trending ${balanceChange < 0 ? 'down' : 'up'} this month`}</Txt>
-                <Txt className="text-xs text-muted-foreground">Compared with last month</Txt>
-              </>
-            )}
-            {accounts.length > 0 && <Txt className="text-xs text-muted-foreground">{accountSummary(accounts)}</Txt>}
-          </Pressable>
-        </Card>
+            <Pressable accessibilityRole="button" accessibilityLabel="Open accounts" className="gap-2 active:opacity-80" onPress={openAccounts}>
+              <Txt weight="600" className="text-3xl" testID="balance">
+                {money(balance)}
+              </Txt>
+              {balanceChange === null ? (
+                <Txt className="text-xs text-muted-foreground">{changeLabel(balanceChange)}</Txt>
+              ) : (
+                <>
+                  <Txt weight="500" className="mt-2 text-[13px]">{`Trending ${balanceChange < 0 ? 'down' : 'up'} this month`}</Txt>
+                  <Txt className="text-xs text-muted-foreground">Compared with last month</Txt>
+                </>
+              )}
+              {accounts.length > 0 && <Txt className="text-xs text-muted-foreground">{accountSummary(accounts)}</Txt>}
+            </Pressable>
+          </Card>
+        </TourTarget>
       </Animated.View>
       <Animated.View entering={rise(1)}>
-        <View className="flex-row gap-3">
-          <Stat label="Income" testID="month-income" value={money(thisMonth.incomeCents)} change={percentChange(thisMonth.incomeCents, before.incomeCents)} />
-          <Stat label="Expenses" testID="month-expenses" value={money(thisMonth.expenseCents)} change={percentChange(thisMonth.expenseCents, before.expenseCents)} />
-        </View>
+        <TourTarget id="home.stats">
+          <View className="flex-row gap-3">
+            <Stat label="Income" testID="month-income" value={money(thisMonth.incomeCents)} change={percentChange(thisMonth.incomeCents, before.incomeCents)} />
+            <Stat label="Expenses" testID="month-expenses" value={money(thisMonth.expenseCents)} change={percentChange(thisMonth.expenseCents, before.expenseCents)} />
+          </View>
+        </TourTarget>
       </Animated.View>
 
       <RecentMilestone />
 
-      <GoalProgress today={today} />
+      <TourTarget id="home.goals">
+        <GoalProgress today={today} />
+      </TourTarget>
 
       <Card chart>
         <ChartTitle title="Money in and out" hint={RANGES.find((r) => r.value === range)!.label} />
@@ -367,16 +394,18 @@ export default function HomeScreen() {
         />
       </Card>
 
-      <View className="flex-row items-center justify-between">
-        <Txt weight="700" className="text-lg">
-          Recent
-        </Txt>
-        <Pressable accessibilityRole="link" className="min-h-12 justify-center" onPress={() => router.push('/milestones?tab=expense')}>
-          <Txt weight="600" className="text-sm">
-            See all
+      <TourTarget id="home.recent">
+        <View className="flex-row items-center justify-between">
+          <Txt weight="700" className="text-lg">
+            Recent
           </Txt>
-        </Pressable>
-      </View>
+          <Pressable accessibilityRole="link" className="min-h-12 justify-center" onPress={() => router.push('/milestones?tab=expense')}>
+            <Txt weight="600" className="text-sm">
+              See all
+            </Txt>
+          </Pressable>
+        </View>
+      </TourTarget>
       {!recent.length && <Txt className="text-muted-foreground">No transactions yet.</Txt>}
       {recent.map((t) => (
         <TransactionRow key={t.id} transaction={t} category={categories.find((c) => c.id === t.categoryId)} currency={settings.currency} showDate />

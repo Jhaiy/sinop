@@ -10,6 +10,7 @@ import { Icon } from '@/components/icons';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Switch } from '@/components/ui/switch';
 import { useThemeColors } from '@/components/ui/theme-provider';
+import { TourTarget } from '@/components/tour';
 import { addDuePayments } from '@/lib/automations';
 import { allowPaydayNotifications } from '@/lib/paydays';
 import { addDays, currencySymbol, nextDate, paydayText, scheduleText, shortDay, toCents, toDateKey } from '@/lib/finance';
@@ -113,7 +114,9 @@ export default function AutomationScreen() {
           </Pressable>
         </View>
       </View>
-      <Field label="Amount" suffix={currencySymbol(settings.currency)} size="lg" keyboardType="decimal-pad" placeholder="0" maxLength={12} value={amount} onChangeText={setAmount} />
+      <TourTarget id="automation.amount">
+        <Field label="Amount" suffix={currencySymbol(settings.currency)} size="lg" keyboardType="decimal-pad" placeholder="0" maxLength={12} value={amount} onChangeText={setAmount} />
+      </TourTarget>
       <FormError message={error} />
       <Label>Repeats</Label>
       <View className="flex-row gap-2">

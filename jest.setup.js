@@ -29,3 +29,12 @@ jest.mock('@/components/ui/area-chart', () => mockChart('area-chart'));
 jest.mock('@/components/ui/bar-chart', () => mockChart('bar-chart'));
 jest.mock('@/components/ui/pie-chart', () => mockChart('pie-chart'));
 jest.mock('@/components/ui/radial-chart', () => mockChart('radial-chart'));
+
+// Swiping needs the native gesture and animation runtime. This draws the row and keeps its callbacks.
+jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => {
+  const { View } = require('react-native');
+  return { __esModule: true, default: (props) => require('react').createElement(View, props) };
+});
+
+// Walkthroughs would cover every screen under test. tour.test.tsx turns them back on.
+jest.mock('@/lib/overrides', () => ({ ...jest.requireActual('@/lib/overrides'), SHOW_TOURS: false }));

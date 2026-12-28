@@ -8,6 +8,7 @@ import { Card, ProfilePicture, Screen, ScreenTitle, ThemeToggle, Txt } from '@/c
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { useThemeColors } from '@/components/ui/theme-provider';
+import { TourTarget } from '@/components/tour';
 import { connectBackupFolder } from '@/lib/backup';
 import { choosePhoto, exportData, setReminder } from '@/lib/device';
 import { currencySymbol } from '@/lib/finance';
@@ -68,9 +69,16 @@ export default function ProfileScreen() {
         <ThemeToggle />
       </Card>
       <Row label="Currency" value={currencySymbol(settings.currency)} onPress={() => router.push('/currency')} />
-      <Row label="Accounts" onPress={() => router.push('/accounts')} />
-      <Row label="Categories" onPress={() => router.push('/categories')} />
-      <Row label="Automations" onPress={() => router.push('/automations')} />
+      <TourTarget id="profile.accounts">
+        <Row label="Accounts" onPress={() => router.push('/accounts')} />
+      </TourTarget>
+      <TourTarget id="profile.categories">
+        {/* The gap the page puts between rows, kept inside the highlight. */}
+        <View className="gap-3.5">
+          <Row label="Categories" onPress={() => router.push('/categories')} />
+          <Row label="Automations" onPress={() => router.push('/automations')} />
+        </View>
+      </TourTarget>
       <Card className="flex-row items-center justify-between">
         <View className="flex-1">
           <Txt weight="600">Notifications</Txt>
@@ -78,7 +86,9 @@ export default function ProfileScreen() {
         </View>
         <Switch accessibilityLabel="Daily reminder" value={settings.remind} onValueChange={(on) => void setReminder(on).then(setProblem)} />
       </Card>
-      <Row label="Export data" onPress={() => void exportData()} />
+      <TourTarget id="profile.export">
+        <Row label="Export data" onPress={() => void exportData()} />
+      </TourTarget>
       <Row label="Backup folder" value={settings.backupDir ? 'On' : 'Off'} onPress={() => void backUp()} />
       <Txt className="text-xs text-muted-foreground">
         {settings.backupDir

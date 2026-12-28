@@ -1,13 +1,22 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Pencil } from 'lucide-react-native';
 import { View } from 'react-native';
 
+import { GoalList } from '@/components/goal-list';
 import { PressableCard, ProgressBar, Screen, ScreenTitle, Txt } from '@/components/parts';
 import { Button } from '@/components/ui/button';
+import { SegmentedControl } from '@/components/ui/segmented-control';
 import Svg, { Circle } from 'react-native-svg';
 import { useThemeColors } from '@/components/ui/theme-provider';
+import { TourTarget } from '@/components/tour';
 import { budgetStatus, formatMoney, leftToSpend, toDateKey } from '@/lib/finance';
 import { useSavedData } from '@/lib/store';
+
+type Tab = 'budgets' | 'goals';
+const TABS: { value: Tab; label: string }[] = [
+  { value: 'budgets', label: 'Budgets' },
+  { value: 'goals', label: 'Goals' },
+];
 
 /** How much of all budgets together is used. */
 function UsedRing({ percent }: { percent: number }) {
@@ -34,7 +43,7 @@ function UsedRing({ percent }: { percent: number }) {
   );
 }
 
-export default function BudgetsScreen() {
+function BudgetList() {
   const { settings, categories, budgets, transactions } = useSavedData();
   const colors = useThemeColors();
   const month = toDateKey(new Date()).slice(0, 7);
@@ -50,24 +59,25 @@ export default function BudgetsScreen() {
   const spentTotal = rows.reduce((total, row) => total + row.spentCents, 0);
 
   return (
-    <Screen>
-      <ScreenTitle title="Budgets" />
-      <PressableCard
-        chart
-        accessibilityLabel="Edit left to spend this month"
-        className="flex-row items-center justify-between gap-3 py-3.5"
-        onPress={() => router.push('/amount?kind=left')}>
-        <View className="flex-1">
-          <View className="flex-row items-center gap-2">
-            <Txt className="text-[13px] text-muted-foreground">Left to spend this month</Txt>
-            <Pencil color={colors.mutedForeground} size={16} />
+    <>
+      <TourTarget id="plans.left">
+        <PressableCard
+          chart
+          accessibilityLabel="Edit left to spend this month"
+          className="flex-row items-center justify-between gap-3 py-3.5"
+          onPress={() => router.push('/amount?kind=left')}>
+          <View className="flex-1">
+            <View className="flex-row items-center gap-2">
+              <Txt className="text-[13px] text-muted-foreground">Left to spend this month</Txt>
+              <Pencil color={colors.mutedForeground} size={16} />
+            </View>
+            <Txt weight="700" className="text-[28px]" testID="left-to-spend" numberOfLines={1} adjustsFontSizeToFit>
+              {money(leftToSpend(settings.monthlyLimitCents, budgets, transactions, month))}
+            </Txt>
           </View>
-          <Txt weight="700" className="text-[28px]" testID="left-to-spend" numberOfLines={1} adjustsFontSizeToFit>
-            {money(leftToSpend(settings.monthlyLimitCents, budgets, transactions, month))}
-          </Txt>
-        </View>
-        {limitTotal > 0 && <UsedRing percent={Math.round((spentTotal / limitTotal) * 100)} />}
-      </PressableCard>
+          {limitTotal > 0 && <UsedRing percent={Math.round((spentTotal / limitTotal) * 100)} />}
+        </PressableCard>
+      </TourTarget>
 
       {!rows.length && <Txt className="text-muted-foreground">No budgets yet.</Txt>}
       {rows.map((row) => (
@@ -91,14 +101,25 @@ export default function BudgetsScreen() {
         </PressableCard>
       ))}
 
-      <View className="flex-row gap-2.5">
-        <Button variant="outline" fill="muted" dashed className="flex-1" onPress={() => router.push('/budget')}>
+      <TourTarget id="plans.new">
+        <Button variant="outline" fill="muted" dashed onPress={() => router.push('/budget')}>
           + New budget
         </Button>
-        <Button variant="outline" fill="muted" dashed className="flex-1" onPress={() => router.push('/goal')}>
-          + New goal
-        </Button>
-      </View>
+      </TourTarget>
+    </>
+  );
+}
+
+/** The Plans tab: monthly budgets and savings goals. */
+export default function PlansScreen() {
+  const { tab = 'budgets' } = useLocalSearchParams<{ tab?: Tab }>();
+  return (
+    <Screen>
+      <ScreenTitle title="Plans" />
+      <TourTarget id="plans.tabs">
+        <SegmentedControl<Tab> options={TABS} value={tab} onValueChange={(next) => router.setParams({ tab: next })} />
+      </TourTarget>
+      {tab === 'goals' ? <GoalList /> : <BudgetList />}
     </Screen>
   );
 }

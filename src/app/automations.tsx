@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
 import { leaveForm } from '@/components/form';
+import { TourTarget } from '@/components/tour';
 import { Icon } from '@/components/icons';
 import { Card, Screen, ScreenTitle, Txt } from '@/components/parts';
 import { Button } from '@/components/ui/button';
@@ -61,13 +62,17 @@ export default function AutomationsScreen() {
           <Button variant="outline" className="min-h-[52px] w-28" onPress={leaveForm}>
             Done
           </Button>
-          <Button className="min-h-[52px] flex-1" onPress={() => router.push('/automation')}>
-            + New automation
-          </Button>
+          <TourTarget id="automations.new" style={{ flex: 1 }}>
+            <Button className="min-h-[52px] flex-1" onPress={() => router.push('/automation')}>
+              + New automation
+            </Button>
+          </TourTarget>
         </>
       }>
       <ScreenTitle plain title="Automations" />
-      <Txt className="text-sm text-muted-foreground">Money you receive regularly gets added for you on the day.</Txt>
+      <TourTarget id="automations.intro">
+        <Txt className="text-sm text-muted-foreground">Money you receive regularly gets added for you on the day.</Txt>
+      </TourTarget>
       {automations.map((automation) => (
         <AutomationCard key={automation.id} automation={automation} />
       ))}

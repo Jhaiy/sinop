@@ -1,16 +1,21 @@
 // Small building blocks shared by the screens.
 import { cn } from '@/lib/utils';
-import { Check, Eye, EyeOff, User } from 'lucide-react-native';
-import { useState, type ReactNode } from 'react';
-import { Image, Pressable, ScrollView, Text, View, type TextProps } from 'react-native';
+import { Check, Eye, EyeOff, Trash2, User } from 'lucide-react-native';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useRef, useState, type ReactNode } from 'react';
+import { Image, Pressable, ScrollView, Text, useWindowDimensions, View, type TextProps } from 'react-native';
+import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { accountLabel, CURRENCIES, formatMoney } from '@/lib/finance';
 import { setAmountsShown, useAmountsShown, usePrivateMoney } from '@/lib/privacy';
-import { useSavedData, type Category, type Transaction } from '@/lib/store';
+import { deleteTransaction, useSavedData, type Category, type Transaction } from '@/lib/store';
+import { showToast } from '@/lib/toast';
 import { Icon } from './icons';
 import { Squircle } from './squircle';
 import { switchTheme } from './theme-transition';
+import { tourScroll } from './tour';
+import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { SearchBar } from './ui/search-bar';
 import { useThemeColors } from './ui/theme-provider';
@@ -25,10 +30,12 @@ export function Txt({ weight = '400', className, style, ...props }: TextProps & 
 
 export function Screen({ children, footer }: { children: React.ReactNode; footer?: React.ReactNode }) {
   const insets = useSafeAreaInsets();
+  const scroll = useRef<ScrollView>(null);
+  useFocusEffect(useCallback(() => void (tourScroll.current = scroll.current), []));
   return (
     <View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
       {/* The content fills the screen, so a child can push itself to the bottom. */}
-      <ScrollView contentContainerClassName="grow px-5 py-4 gap-3.5" keyboardShouldPersistTaps="handled">
+      <ScrollView ref={scroll} contentContainerClassName="grow px-5 py-4 gap-3.5" keyboardShouldPersistTaps="handled">
         {children}
       </ScrollView>
       {footer && (
@@ -225,7 +232,23 @@ export function CurrencyList({ selected, onSelect }: { selected: string; onSelec
   );
 }
 
-/** One income or expense line. The note is the title; without one, the category name is. */
+/** Deletes on the second tap, so one stray tap loses nothing. */
+export function DeleteButton({ label, onDelete }: { label: string; onDelete: () => void }) {
+  const colors = useThemeColors();
+  const [confirming, setConfirming] = useState(false);
+  return (
+    <Button
+      variant="outline"
+      className="min-h-[52px] min-w-[52px]"
+      accessibilityLabel={confirming ? `Tap again to delete this ${label}` : `Delete ${label}`}
+      icon={<Trash2 size={18} color={colors.foreground} />}
+      onPress={() => (confirming ? onDelete() : setConfirming(true))}>
+      {confirming ? 'Sure?' : undefined}
+    </Button>
+  );
+}
+
+/** One income or expense line. The note is the title; without one, the category name is. Swiping it left deletes it. */
 export function TransactionRow({ transaction, category, currency, showDate }: {
   transaction: Transaction;
   category?: Category;
@@ -237,19 +260,46 @@ export function TransactionRow({ transaction, category, currency, showDate }: {
   const categoryName = category?.name ?? 'Uncategorised';
   const privateMoney = usePrivateMoney(currency);
   const sign = transaction.kind === 'income' ? '+' : '-';
+  // As wide as the row, so the swiped row can leave the screen. Screens have 20 of padding a side.
+  const rowWidth = useWindowDimensions().width - 40;
+
+  function remove() {
+    deleteTransaction(transaction.id);
+    showToast({ state: 'success', title: 'Transaction deleted', description: transaction.note || categoryName });
+  }
+
   return (
-    <View className="min-h-14 flex-row items-center gap-3">
-      <View className="h-10 w-10 items-center justify-center rounded-full border border-border bg-muted">
-        <Icon name={category?.icon ?? 'ellipsis'} color={colors.foreground} size={18} />
+    <ReanimatedSwipeable
+      testID={`swipe-${transaction.id}`}
+      friction={1}
+      rightThreshold={rowWidth * 0.4}
+      // A little sideways travel first, so scrolling the list does not drag rows.
+      dragOffsetFromRight={-20}
+      overshootRight={false}
+      onSwipeableOpen={remove}
+      renderRightActions={() => (
+        <View className="items-end justify-center rounded-xl bg-destructive pr-4" style={{ width: rowWidth }}>
+          <Trash2 size={20} color="#ffffff" />
+        </View>
+      )}>
+      <View
+        testID={`transaction-${transaction.note || categoryName}`}
+        accessible
+        accessibilityActions={[{ name: 'delete', label: 'Delete' }]}
+        onAccessibilityAction={(event) => event.nativeEvent.actionName === 'delete' && remove()}
+        className="min-h-14 flex-row items-center gap-3 bg-background">
+        <View className="h-10 w-10 items-center justify-center rounded-full border border-border bg-muted">
+          <Icon name={category?.icon ?? 'ellipsis'} color={colors.foreground} size={18} />
+        </View>
+        <View className="flex-1">
+          <Txt weight="600">{transaction.note || categoryName}</Txt>
+          <Txt className="text-xs text-muted-foreground">
+            {[categoryName, showDate && transaction.date, account && accountLabel(account)].filter(Boolean).join(' · ')}
+          </Txt>
+        </View>
+        <Txt weight="600">{`${sign} ${transaction.kind === 'income' ? privateMoney(transaction.amountCents) : formatMoney(transaction.amountCents, currency)}`}</Txt>
       </View>
-      <View className="flex-1">
-        <Txt weight="600">{transaction.note || categoryName}</Txt>
-        <Txt className="text-xs text-muted-foreground">
-          {[categoryName, showDate && transaction.date, account && accountLabel(account)].filter(Boolean).join(' · ')}
-        </Txt>
-      </View>
-      <Txt weight="600">{`${sign} ${transaction.kind === 'income' ? privateMoney(transaction.amountCents) : formatMoney(transaction.amountCents, currency)}`}</Txt>
-    </View>
+    </ReanimatedSwipeable>
   );
 }
 
