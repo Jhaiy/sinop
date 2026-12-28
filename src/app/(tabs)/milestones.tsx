@@ -1,19 +1,20 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Check, Flame, Share2, Trophy } from 'lucide-react-native';
+import { Check, Share2 } from 'lucide-react-native';
 import { useState } from 'react';
-import { Share, View } from 'react-native';
+import { Pressable, Share, View } from 'react-native';
 
-import { Card, ProgressBar, Screen, ScreenTitle, TransactionRow, Txt } from '@/components/parts';
-import { BarChart } from '@/components/ui/bar-chart';
-import { Button } from '@/components/ui/button';
+import { Bars } from '@/components/bars';
+import { MilestoneBadge, StreakCard, useMilestones, type Post } from '@/components/milestones';
+import { Card, EyeButton, ProfilePicture, ProgressBar, Screen, ScreenTitle, TransactionRow, Txt } from '@/components/parts';
 import { SearchBar } from '@/components/ui/search-bar';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { useThemeColors } from '@/components/ui/theme-provider';
+import { TourTarget } from '@/components/tour';
 import {
-  addDays, flowSeries, formatMoney, inMonth, loggingStreak, milestones, percentChange, previousMonth, toDateKey,
-  totals, type Milestone,
+  addDays, flowSeries, inMonth, percentChange, previousMonth, toDateKey, totals,
 } from '@/lib/finance';
-import { useSavedData, type Goal, type Kind } from '@/lib/store';
+import { usePrivateMoney } from '@/lib/privacy';
+import { useSavedData, type Kind } from '@/lib/store';
 
 type Tab = 'feed' | Kind;
 const TABS: { value: Tab; label: string }[] = [
@@ -21,103 +22,90 @@ const TABS: { value: Tab; label: string }[] = [
   { value: 'income', label: 'Income' },
   { value: 'expense', label: 'Expenses' },
 ];
-const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-
-type Post = { key: string; when: string; title: string; text: string; percent: number };
-
-function describe(milestone: Milestone, goals: Goal[], money: (cents: number) => string): Post {
-  switch (milestone.type) {
-    case 'spentLess':
-      return { key: milestone.type, when: 'This month', title: 'You spent less this month', text: `Spending is down ${milestone.percent}% on the same days last month.`, percent: 100 - milestone.percent };
-    case 'budgetKept':
-      return { key: milestone.type, when: 'Last week', title: 'Budget kept', text: 'You finished the week under budget.', percent: milestone.percentUsed };
-    case 'streak':
-      return { key: milestone.type, when: 'Today', title: `${milestone.days} days in a row`, text: 'You have logged something every day. Keep it going.', percent: 100 };
-    default: {
-      const name = goals.find((g) => g.id === milestone.goalId)?.name ?? 'savings';
-      const reached = milestone.type === 'goalReached';
-      return {
-        key: `${milestone.type}-${milestone.goalId}`,
-        when: 'Savings goal',
-        title: reached ? `You reached your ${name} goal` : `Halfway to your ${name} goal`,
-        text: `${money(milestone.savedCents)} saved of ${money(milestone.targetCents)}.`,
-        percent: Math.min(Math.round((milestone.savedCents / milestone.targetCents) * 100), 100),
-      };
-    }
-  }
-}
 
 function MilestoneCard({ post }: { post: Post }) {
   const colors = useThemeColors();
   const [cheered, setCheered] = useState(false);
+  const { settings } = useSavedData();
+  const firstName = settings.name.trim().split(' ')[0];
   return (
     <Card>
       <View className="flex-row items-center gap-3">
-        <View className="h-10 w-10 items-center justify-center rounded-full bg-muted">
-          <Trophy size={18} color={colors.foreground} />
+        {/* Your picture, with the milestone's badge on its corner. */}
+        <View className="pb-1 pr-2">
+          <ProfilePicture name={settings.name} photoUri={settings.photoUri} size={44} />
+          <View className="absolute bottom-0 right-0">
+            <MilestoneBadge post={post} small />
+          </View>
         </View>
         <View>
           <Txt weight="600" className="text-sm">
-            You reached a milestone
+            {`${firstName || 'You'} reached a milestone`}
           </Txt>
           <Txt className="text-xs text-muted-foreground">{post.when}</Txt>
         </View>
       </View>
-      <Txt weight="700" className="text-lg">
-        {post.title}
-      </Txt>
-      <Txt className="text-sm text-muted-foreground">{post.text}</Txt>
-      <ProgressBar percent={post.percent} />
-      <View className="flex-row gap-2">
-        <Button
-          variant={cheered ? 'default' : 'outline'}
-          size="sm"
-          className="flex-1"
-          accessibilityState={{ selected: cheered }}
-          icon={<Check size={16} color={cheered ? colors.primaryForeground : colors.foreground} />}
-          onPress={() => setCheered(!cheered)}>
-          {cheered ? 'Cheered' : 'Cheer'}
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          className="flex-1"
-          icon={<Share2 size={16} color={colors.foreground} />}
-          onPress={() => void Share.share({ message: `${post.title}. ${post.text} (Sinop)` })}>
-          Share
-        </Button>
+      <View className="gap-1">
+        <Txt weight="700" className="text-[17px]" accessibilityRole="header">
+          {post.title}
+        </Txt>
+        <Txt className="text-[13px] text-muted-foreground">{post.text}</Txt>
+      </View>
+      {post.compare ? (
+        <View className="gap-1.5">
+          {[
+            { label: 'Last month', width: 100, fill: 'bg-border' },
+            { label: 'This month', width: post.percent, fill: '' },
+          ].map((bar) => (
+            <View key={bar.label} className="flex-row items-center gap-2.5">
+              <Txt className="w-20 text-xs text-muted-foreground">{bar.label}</Txt>
+              <View className="flex-1">
+                <View className={`h-3.5 rounded ${bar.fill}`} style={[{ width: `${bar.width}%` }, bar.fill ? null : { backgroundColor: post.color }]} />
+              </View>
+            </View>
+          ))}
+        </View>
+      ) : (
+        <ProgressBar percent={post.percent} color={post.color} />
+      )}
+      <View className="flex-row justify-between border-t border-border pt-1">
+        <PostAction
+          label={cheered ? 'Cheered' : 'Cheer'}
+          selected={cheered}
+          icon={<Check size={18} color={cheered ? post.color : colors.mutedForeground} />}
+          onPress={() => setCheered(!cheered)}
+        />
+        <PostAction
+          label="Share"
+          icon={<Share2 size={18} color={colors.mutedForeground} />}
+          onPress={() => void Share.share({ message: `${post.title}. ${post.text} (Sinop)` })}
+        />
       </View>
     </Card>
   );
 }
 
-function Feed() {
-  const { settings, transactions, goals, goalEntries, budgets } = useSavedData();
-  const colors = useThemeColors();
-  const today = toDateKey(new Date());
-  const logged = new Set(transactions.map((t) => t.date));
-  const [year, month, date] = today.split('-').map(Number);
-  const monday = addDays(today, -((new Date(year, month - 1, date).getDay() + 6) % 7));
-  const posts = milestones({ transactions, goals, goalEntries, budgets, today }).map((m) =>
-    describe(m, goals, (cents) => formatMoney(cents, settings.currency))
+function PostAction({ label, icon, selected, onPress }: { label: string; icon: React.ReactNode; selected?: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      className="min-h-11 flex-row items-center gap-2 rounded-lg px-3 active:opacity-80">
+      {icon}
+      <Txt weight={selected ? '600' : '500'} className={selected ? 'text-[13px]' : 'text-[13px] text-muted-foreground'}>
+        {label}
+      </Txt>
+    </Pressable>
   );
+}
+
+function Feed() {
+  const posts = useMilestones();
 
   return (
     <>
-      <Card>
-        <View className="flex-row items-center gap-2">
-          <Flame size={20} color={colors.foreground} />
-          <Txt weight="600">{`${loggingStreak(transactions, today)}-day logging streak`}</Txt>
-        </View>
-        <View className="flex-row justify-between">
-          {WEEKDAYS.map((letter, i) => (
-            <View key={i} className="items-center gap-1">
-              <View className={`h-8 w-8 rounded-full border ${logged.has(addDays(monday, i)) ? 'border-primary bg-primary' : 'border-border'}`} />
-              <Txt className="text-xs text-muted-foreground">{letter}</Txt>
-            </View>
-          ))}
-        </View>
-      </Card>
+      <StreakCard />
       {!posts.length && <Txt className="text-muted-foreground">No milestones yet. Keep logging.</Txt>}
       {posts.map((post) => (
         <MilestoneCard key={post.key} post={post} />
@@ -130,6 +118,7 @@ function Feed() {
 function Ledger({ kind }: { kind: Kind }) {
   const { settings, categories, transactions } = useSavedData();
   const [query, setQuery] = useState('');
+  const money = usePrivateMoney(settings.currency);
   const today = toDateKey(new Date());
   const month = today.slice(0, 7);
   const ofKind = transactions.filter((t) => t.kind === kind);
@@ -148,18 +137,27 @@ function Ledger({ kind }: { kind: Kind }) {
 
   return (
     <>
-      <Card>
-        <Txt className="text-sm text-muted-foreground">{`Total ${noun} this month`}</Txt>
+      <Card chart>
+        <View className="flex-row items-center justify-between gap-2">
+          <Txt className="text-xs text-muted-foreground">{`Total ${noun} this month`}</Txt>
+          <EyeButton />
+        </View>
         <Txt weight="700" className="text-2xl">
-          {formatMoney(totalOf(month), settings.currency)}
+          {money(totalOf(month))}
         </Txt>
         {change !== null && <Txt className="text-xs text-muted-foreground">{`${change > 0 ? '+' : ''}${change}% against last month`}</Txt>}
-        <BarChart
-          height={140}
-          data={flowSeries(ofKind, '6months', today).map((p) => ({ label: p.label, value: (p.incomeCents + p.expenseCents) / 100 }))}
-        />
+        <View className="mt-2">
+          <Bars
+            height={64}
+            groups={flowSeries(ofKind, '6months', today).map((p, i) => ({
+              label: p.label,
+              values: [{ value: p.incomeCents + p.expenseCents, className: i === 5 ? 'bg-primary' : 'bg-border' }],
+            }))}
+          />
+        </View>
       </Card>
       <SearchBar
+        className="flex-1"
         value={query}
         onChangeText={setQuery}
         placeholder={kind === 'income' ? 'Search income' : 'Search expenses'}
@@ -187,7 +185,9 @@ export default function MilestonesScreen() {
   return (
     <Screen>
       <ScreenTitle title="Milestones" />
-      <SegmentedControl<Tab> options={TABS} value={tab} onValueChange={(next) => router.setParams({ tab: next })} />
+      <TourTarget id="milestones.tabs">
+        <SegmentedControl<Tab> options={TABS} value={tab} onValueChange={(next) => router.setParams({ tab: next })} />
+      </TourTarget>
       {tab === 'feed' ? <Feed /> : <Ledger key={tab} kind={tab} />}
     </Screen>
   );

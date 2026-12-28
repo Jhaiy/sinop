@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { View, Text, Pressable } from "react-native";
+import { View, Pressable } from "react-native";
+import { Txt } from "@/components/parts";
 import { ChevronLeft, ChevronRight } from "lucide-react-native";
 import { cn } from "@/lib/utils";
 import { useThemeColors } from "@/components/ui/theme-provider";
@@ -38,16 +39,16 @@ export function Calendar({ className, selected, onSelect, rangeStart, rangeEnd, 
   const label = new Date(year, month).toLocaleString("default", { month: "long", year: "numeric" });
 
   return (
-    <View className={cn("rounded-lg bg-background p-3", className)}>
-      <View className="flex-row items-center justify-between mb-3">
-        <Pressable onPress={() => mode === "days" ? setViewing(new Date(year, month - 1, 1)) : mode === "months" ? setViewing(new Date(year - 1, month, 1)) : setViewing(new Date(decadeStart - 12, month, 1))} className="h-12 w-12 items-center justify-center rounded-md" accessibilityRole="button" accessibilityLabel="Previous">
-          <ChevronLeft size={18} color={colors.mutedForeground} />
+    <View className={cn("gap-2", className)}>
+      <View className="flex-row items-center justify-between">
+        <Pressable onPress={() => mode === "days" ? setViewing(new Date(year, month - 1, 1)) : mode === "months" ? setViewing(new Date(year - 1, month, 1)) : setViewing(new Date(decadeStart - 12, month, 1))} className="h-12 w-12 items-center justify-center rounded-full" accessibilityRole="button" accessibilityLabel="Previous">
+          <ChevronLeft size={20} color={colors.foreground} />
         </Pressable>
         <Pressable onPress={handleHeaderPress} accessibilityRole="button">
-          <Text className="text-sm font-semibold text-foreground">{mode === "days" ? label : mode === "months" ? `${year}` : `${decadeStart} – ${decadeStart + 11}`}</Text>
+          <Txt weight="600" className="text-base">{mode === "days" ? label : mode === "months" ? `${year}` : `${decadeStart} – ${decadeStart + 11}`}</Txt>
         </Pressable>
-        <Pressable onPress={() => mode === "days" ? setViewing(new Date(year, month + 1, 1)) : mode === "months" ? setViewing(new Date(year + 1, month, 1)) : setViewing(new Date(decadeStart + 12, month, 1))} className="h-12 w-12 items-center justify-center rounded-md" accessibilityRole="button" accessibilityLabel="Next">
-          <ChevronRight size={18} color={colors.mutedForeground} />
+        <Pressable onPress={() => mode === "days" ? setViewing(new Date(year, month + 1, 1)) : mode === "months" ? setViewing(new Date(year + 1, month, 1)) : setViewing(new Date(decadeStart + 12, month, 1))} className="h-12 w-12 items-center justify-center rounded-full" accessibilityRole="button" accessibilityLabel="Next">
+          <ChevronRight size={20} color={colors.foreground} />
         </Pressable>
       </View>
       {mode === "years" && (
@@ -55,7 +56,7 @@ export function Calendar({ className, selected, onSelect, rangeStart, rangeEnd, 
           {Array.from({ length: 12 }, (_, i) => decadeStart + i).map((y) => (
             <View key={y} className="w-1/3 items-center p-1">
               <Pressable onPress={() => pickYear(y)} className={cn("h-12 w-full items-center justify-center rounded-md", y === year && "bg-primary")} accessibilityRole="button">
-                <Text className={cn("text-sm", y === year ? "text-primary-foreground font-semibold" : "text-foreground")}>{y}</Text>
+                <Txt className={cn("text-sm", y === year ? "text-primary-foreground font-semibold" : "text-foreground")}>{y}</Txt>
               </Pressable>
             </View>
           ))}
@@ -68,7 +69,7 @@ export function Calendar({ className, selected, onSelect, rangeStart, rangeEnd, 
           {MONTHS.map((m, i) => (
             <View key={m} className="w-1/3 items-center p-1">
               <Pressable onPress={() => pickMonth(i)} className={cn("h-12 w-full items-center justify-center rounded-md", i === month && year === viewing.getFullYear() && "bg-primary")} accessibilityRole="button">
-                <Text className={cn("text-sm", i === month && year === viewing.getFullYear() ? "text-primary-foreground font-semibold" : "text-foreground")}>{m}</Text>
+                <Txt className={cn("text-sm", i === month && year === viewing.getFullYear() ? "text-primary-foreground font-semibold" : "text-foreground")}>{m}</Txt>
               </Pressable>
             </View>
           ))}
@@ -78,16 +79,16 @@ export function Calendar({ className, selected, onSelect, rangeStart, rangeEnd, 
       {/* Days grid */}
       {mode === "days" && (
         <>
-          <View className="flex-row mb-1">
-            {DAYS.map((d) => <View key={d} className="flex-1 items-center py-1"><Text className="text-xs font-medium text-muted-foreground">{d}</Text></View>)}
+          <View className="flex-row">
+            {DAYS.map((d) => <View key={d} className="flex-1 items-center"><Txt className="text-xs text-muted-foreground">{d}</Txt></View>)}
           </View>
-          <View className="flex-row flex-wrap">
+          <View className="min-h-[274px] flex-row flex-wrap content-start gap-y-0.5">
             {(() => {
               const firstDay = new Date(year, month, 1).getDay();
               const daysInMonth = new Date(year, month + 1, 0).getDate();
               const cells: (number | null)[] = [...Array(firstDay).fill(null), ...Array.from({ length: daysInMonth }, (_, i) => i + 1)];
               return cells.map((day, i) => {
-                if (day === null) return <View key={`e-${i}`} className="w-[14.28%] h-12" />;
+                if (day === null) return <View key={`e-${i}`} className="w-[14.28%] h-11" />;
                 const date = new Date(year, month, day);
                 const sel = selected && same(date, selected);
                 const rs = rangeStart && same(date, rangeStart);
@@ -97,8 +98,8 @@ export function Calendar({ className, selected, onSelect, rangeStart, rangeEnd, 
                 const off = (min && date < min) || (max && date > max);
                 return (
                   <View key={day} className="w-[14.28%] items-center">
-                    <Pressable onPress={() => handlePress(day)} disabled={!!off} className={cn("h-12 w-12 items-center justify-center rounded-full", sel || rs || re ? "bg-primary" : inR ? "bg-accent" : "", today && !sel && "border border-primary", off && "opacity-30")} accessibilityRole="button" accessibilityLabel={`${label} ${day}`}>
-                      <Text className={cn("text-sm", sel || rs || re ? "text-primary-foreground font-semibold" : "text-foreground")}>{day}</Text>
+                    <Pressable onPress={() => handlePress(day)} disabled={!!off} className={cn("h-11 w-full max-w-12 items-center justify-center rounded-full border border-transparent", sel || rs || re ? "bg-primary" : inR ? "bg-accent" : "", today && !sel && "border-foreground", off && "opacity-30")} accessibilityRole="button" accessibilityLabel={`${label} ${day}`}>
+                      <Txt className={cn("text-sm", sel || rs || re ? "text-primary-foreground font-semibold" : "text-foreground")}>{day}</Txt>
                     </Pressable>
                   </View>
                 );

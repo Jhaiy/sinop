@@ -6,7 +6,7 @@ import { useThemeColors } from "@/components/ui/theme-provider";
 import { Search, X } from "lucide-react-native";
 
 const searchBarVariants = cva(
-  "flex-row items-center rounded-lg bg-muted px-3 min-h-12",
+  "flex-row items-center rounded-xl border border-border bg-muted px-3 min-h-12",
   {
     variants: {
       size: {

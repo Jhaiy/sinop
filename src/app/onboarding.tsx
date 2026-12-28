@@ -1,6 +1,6 @@
-import { ArrowLeft, Camera, Coffee, Receipt, Target, TrendingUp } from 'lucide-react-native';
+import { ArrowRight, Camera, Check, Coffee, Receipt, Target, TrendingUp } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { View, type ViewStyle } from 'react-native';
+import { Pressable, View, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
 
 import { Bubble, Card, Choice, CurrencyList, Field, ProfilePicture, Screen, Txt } from '@/components/parts';
@@ -9,6 +9,7 @@ import { Logo } from '@/components/logo';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { useThemeColors } from '@/components/ui/theme-provider';
+import { connectBackupFolder } from '@/lib/backup';
 import { choosePhoto, setReminder } from '@/lib/device';
 import { currencySymbol, formatMoney, monthlyNeeded, monthlyPay, toCents } from '@/lib/finance';
 import { addGoal, chooseExpenseCategories, saveSettings, useSavedData, type PayFrequency } from '@/lib/store';
@@ -19,7 +20,7 @@ const SKIPPABLE_STEPS = [4, 5, 6];
 const CATEGORY_CHOICES = [
   { name: 'Food', icon: 'utensils' },
   { name: 'Transport', icon: 'car' },
-  { name: 'Bills', icon: 'zap' },
+  { name: 'Bills', icon: 'receipt' },
   { name: 'Shopping', icon: 'shopping-bag' },
   { name: 'Health', icon: 'heart-pulse' },
   { name: 'Coffee', icon: 'coffee' },
@@ -43,13 +44,13 @@ const GOAL_IDEAS = [
 ];
 const TIMEFRAMES = [3, 6, 12, 24];
 
-function Heading({ title, hint }: { title: string; hint: string }) {
+function Heading({ title, hint, centered }: { title: string; hint: string; centered?: boolean }) {
   return (
-    <View className="gap-1">
-      <Txt weight="700" className="text-2xl" accessibilityRole="header">
+    <View className={centered ? 'items-center gap-2' : 'gap-2'}>
+      <Txt weight="700" className={centered ? 'text-center text-[28px] leading-9' : 'text-[28px] leading-9'} accessibilityRole="header">
         {title}
       </Txt>
-      <Txt className="text-muted-foreground">{hint}</Txt>
+      <Txt className={centered ? 'text-center text-[15px] text-muted-foreground' : 'text-[15px] text-muted-foreground'}>{hint}</Txt>
     </View>
   );
 }
@@ -117,6 +118,7 @@ export default function Onboarding() {
   const [target, setTarget] = useState('');
   const [months, setMonths] = useState(6);
   const [reminderProblem, setReminderProblem] = useState('');
+  const [restoreProblem, setRestoreProblem] = useState('');
 
   const name = settings.name.trim();
   const comma = name ? `, ${name}` : '';
@@ -137,6 +139,13 @@ export default function Onboarding() {
     setStep(step + 1);
   }
 
+  /** A restored backup has already been onboarded, so the app leaves this screen by itself. */
+  async function restore() {
+    const result = await connectBackupFolder();
+    if (result === 'saved') setRestoreProblem('No backup was found in that folder. It will be used to back up from now on.');
+    if (result === 'failed') setRestoreProblem('That folder could not be used. Try another one.');
+  }
+
   function next() {
     if (step === 5) setSkippedCategories(false);
     setStep(step + 1);
@@ -155,22 +164,22 @@ export default function Onboarding() {
   }
 
   const steps = [
-    <View key="welcome" className="items-center gap-3 pt-24">
+    <View key="welcome" className="flex-1 items-center justify-center gap-3">
       <WelcomeArt />
-      <Txt weight="700" className="text-3xl" accessibilityRole="header">
+      <Txt weight="700" className="self-stretch text-center text-3xl" accessibilityRole="header">
         Welcome to Sinop
       </Txt>
-      <Txt className="text-center text-muted-foreground">
+      <Txt className="self-stretch text-center text-muted-foreground">
         Spend with care. Track spending, save for your goals and celebrate every bit of progress.
       </Txt>
-      <Txt weight="600">May sinop, may ipon.</Txt>
-      <Txt className="text-muted-foreground">Spend wisely, and savings follow.</Txt>
+      <Txt weight="600" className="self-stretch text-center">May sinop, may ipon.</Txt>
+      <Txt className="self-stretch text-center text-muted-foreground">Spend wisely, and savings follow.</Txt>
     </View>,
 
     <View key="name" className="gap-4">
       <Heading title="First, what should we call you?" hint="Add your name, and a photo if you like." />
       <ProfilePicture name={name} photoUri={settings.photoUri} />
-      <Button variant="secondary" icon={<Camera size={18} color={colors.foreground} />} onPress={() => void choosePhoto()}>
+      <Button variant="outline" className="self-center" icon={<Camera size={18} color={colors.foreground} />} onPress={() => void choosePhoto()}>
         Add photo
       </Button>
       <Field
@@ -262,11 +271,25 @@ export default function Onboarding() {
       />
     </View>,
 
-    <View key="done" className="gap-4">
-      <Heading title={`You’re all set${comma}!`} hint="Log your first transaction to start your streak." />
-      <Summary label="To save monthly" value={income ? money(leftToSave) : 'Not set'} />
-      <Summary label="Categories" value={skippedCategories ? 'Default set' : `${categories.length} selected`} />
-      <Summary label="First goal" value={targetCents ? `${goalTitle}, ${money(targetCents)}` : 'Not set'} />
+    <View key="done" className="flex-1 justify-center gap-5">
+      <View className="h-[140px] w-[140px] items-center justify-center self-center rounded-full bg-primary">
+        <Check size={64} color={colors.primaryForeground} />
+      </View>
+      <Heading centered title={`You’re all set${comma}!`} hint="Log your first transaction to start your streak." />
+      <Card className="gap-2.5 p-3.5">
+        {[
+          ['To save monthly', income ? money(leftToSave) : 'Not set'],
+          ['Categories', skippedCategories ? 'Default set' : `${categories.length} selected`],
+          ['First goal', targetCents ? `${goalTitle}, ${money(targetCents)}` : 'Not set'],
+        ].map(([label, value]) => (
+          <View key={label} className="flex-row justify-between gap-3">
+            <Txt className="text-sm text-muted-foreground">{label}</Txt>
+            <Txt weight="600" className="flex-1 text-right text-sm">
+              {value}
+            </Txt>
+          </View>
+        ))}
+      </Card>
     </View>,
   ];
 
@@ -275,25 +298,36 @@ export default function Onboarding() {
       footer={
         <>
           {step > 0 && step < LAST_STEP && (
-            <Button variant="outline" className="flex-1" icon={<ArrowLeft size={18} color={colors.foreground} />} onPress={() => setStep(step - 1)}>
+            <Button variant="outline" fill="muted" className="min-h-[52px] flex-1" onPress={() => setStep(step - 1)}>
               Back
             </Button>
           )}
-          <Button className="flex-[2]" onPress={step === LAST_STEP ? finish : next}>
+          <Button
+            className="min-h-[52px] flex-[2]"
+            iconAfter={step < LAST_STEP ? <ArrowRight size={18} color={colors.primaryForeground} /> : undefined}
+            onPress={step === LAST_STEP ? finish : next}>
             {step === 0 ? 'Get started' : step === LAST_STEP ? 'Go to dashboard' : 'Continue'}
           </Button>
         </>
       }>
-      <View className="flex-row gap-1" accessible accessibilityLabel={`Step ${step + 1} of ${steps.length}`}>
+      <View className="flex-row gap-1.5" accessible accessibilityLabel={`Step ${step + 1} of ${steps.length}`}>
         {steps.map((_, index) => (
-          <View key={index} className={`h-1 flex-1 rounded-full ${index <= step ? 'bg-primary' : 'bg-border'}`} />
+          <View key={index} className={`h-1.5 flex-1 rounded-full ${index <= step ? 'bg-primary' : 'bg-border'}`} />
         ))}
       </View>
       {steps[step]}
+      {step === 0 && (
+        <>
+          <FormError message={restoreProblem} />
+          <Pressable accessibilityRole="button" className="min-h-11 items-center justify-center" onPress={() => void restore()}>
+            <Txt className="text-sm text-muted-foreground underline">Restore my data</Txt>
+          </Pressable>
+        </>
+      )}
       {SKIPPABLE_STEPS.includes(step) && (
-        <Button variant="ghost" onPress={skip}>
-          Skip for now
-        </Button>
+        <Pressable accessibilityRole="button" className="mt-auto min-h-11 items-center justify-center" onPress={skip}>
+          <Txt className="text-sm text-muted-foreground underline">Skip for now</Txt>
+        </Pressable>
       )}
     </Screen>
   );

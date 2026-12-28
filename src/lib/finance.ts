@@ -1,7 +1,7 @@
 // Pure calculations. Data comes in as arguments; nothing here reads storage.
 // Money is in whole cents. Days are 'YYYY-MM-DD', months are 'YYYY-MM'.
 
-import type { Budget, Goal, GoalEntry, PayFrequency, Transaction } from './store';
+import type { Account, Budget, Goal, GoalEntry, PayFrequency, Transaction } from './store';
 
 export type Milestone =
   | { type: 'spentLess'; percent: number }
@@ -80,6 +80,32 @@ export function totals(transactions: Transaction[]): { incomeCents: number; expe
   return { incomeCents, expenseCents, balanceCents: incomeCents - expenseCents };
 }
 
+/** What the records against an account add up to: income in, expenses and goal money out. */
+export function accountFlow(accountId: string, transactions: Transaction[], entries: GoalEntry[], month = '9999-12'): number {
+  const mine = <T extends { accountId?: string; date: string }>(list: T[]) =>
+    list.filter((item) => item.accountId === accountId && item.date.slice(0, 7) <= month);
+  return totals(mine(transactions)).balanceCents - sum(mine(entries));
+}
+
+/** What an account holds, counting records up to the end of `month`. */
+export function accountBalance(account: Account, transactions: Transaction[], entries: GoalEntry[], month?: string): number {
+  return account.openingCents + accountFlow(account.id, transactions, entries, month);
+}
+
+/** "Everyday ··1234" for a card with its digits, otherwise just the name. */
+export function accountLabel({ type, name, last4 }: Account): string {
+  return type === 'card' && last4 ? `${name} ··${last4}` : name;
+}
+
+/** "Across 2 cards and 1 e-wallet". */
+export function accountSummary(accounts: Account[]): string {
+  const count = (type: Account['type'], noun: string) => {
+    const n = accounts.filter((a) => a.type === type).length;
+    return n ? `${n} ${noun}${n > 1 ? 's' : ''}` : '';
+  };
+  return `Across ${[count('card', 'card'), count('wallet', 'e-wallet')].filter(Boolean).join(' and ')}`;
+}
+
 /** Whole percent, or null when there is nothing to compare with. */
 export function percentChange(currentCents: number, previousCents: number): number | null {
   if (!previousCents) return null;
@@ -124,7 +150,7 @@ export function budgetStatus(
     spentCents,
     percent: percentOf(spentCents, budget.limitCents),
     // Compared without rounding, so 79.99% is not "near".
-    nearLimit: spentCents * 100 >= budget.limitCents * NEAR_LIMIT_PERCENT,
+    nearLimit: spentCents * 100 >= budget.limitCents * (budget.warnPercent ?? NEAR_LIMIT_PERCENT),
   };
 }
 
@@ -144,7 +170,7 @@ export function leftToSpend(
 }
 
 export function goalProgress(goal: Goal, entries: GoalEntry[]): { savedCents: number; percent: number } {
-  const savedCents = goal.startingCents + sum(entries.filter((e) => e.goalId === goal.id));
+  const savedCents = Math.max(goal.startingCents + sum(entries.filter((e) => e.goalId === goal.id)), 0);
   return { savedCents, percent: Math.min(percentOf(savedCents, goal.targetCents), 100) };
 }
 
@@ -210,6 +236,66 @@ export function savedByMonth(goals: Goal[], entries: GoalEntry[], months: string
     const soFar = entries.filter((e) => e.date.slice(0, 7) <= month);
     return goals.reduce((total, goal) => total + goalProgress(goal, soFar).savedCents, 0);
   });
+}
+
+export type Schedule = { frequency: PayFrequency; dates: string[] };
+
+/** The first day a schedule can pay on. Only twice a month uses the second date. */
+function startDay({ frequency, dates }: Schedule): string {
+  return frequency === 'twiceMonthly' && dates[1] < dates[0] ? dates[1] : dates[0];
+}
+
+function isPayday({ frequency, dates }: Schedule, day: string): boolean {
+  const [year, month, date] = day.split('-').map(Number);
+  if (frequency === 'weekly') {
+    const [y, m, d] = dates[0].split('-').map(Number);
+    return new Date(year, month - 1, date).getDay() === new Date(y, m - 1, d).getDay();
+  }
+  const monthLength = new Date(year, month, 0).getDate();
+  // A shorter month pays on its last day.
+  return dates.slice(0, frequency === 'twiceMonthly' ? 2 : 1).some((anchor) => Math.min(Number(anchor.slice(8)), monthLength) === date);
+}
+
+/** Paydays after `after`, up to and including `through`, oldest first. */
+export function dueDates(schedule: Schedule, after: string, through: string): string[] {
+  const start = startDay(schedule);
+  const due: string[] = [];
+  for (let day = after < start ? start : addDays(after, 1); day <= through; day = addDays(day, 1)) {
+    if (isPayday(schedule, day)) due.push(day);
+  }
+  return due;
+}
+
+/** The first payday on or after `from`. */
+export function nextDate(schedule: Schedule, from: string): string {
+  const start = startDay(schedule);
+  const begin = from > start ? from : start;
+  return dueDates(schedule, addDays(begin, -1), addDays(begin, 31))[0];
+}
+
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+function ordinal(n: number): string {
+  const suffix = n % 100 >= 11 && n % 100 <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th');
+  return `${n}${suffix}`;
+}
+
+/** The day a payday repeats on, without its month: "Friday" when weekly, else "23rd". */
+export function paydayText(frequency: Schedule['frequency'], day: string): string {
+  const [year, month, date] = day.split('-').map(Number);
+  return frequency === 'weekly' ? WEEKDAYS[new Date(year, month - 1, date).getDay()] : ordinal(date);
+}
+
+export function scheduleText({ frequency, dates }: Schedule): string {
+  if (frequency === 'weekly') return `Every ${paydayText(frequency, dates[0])}`;
+  if (frequency === 'monthly') return `Monthly on the ${paydayText(frequency, dates[0])}`;
+  const [first, second] = dates.map((day) => Number(day.slice(8))).sort((a, b) => a - b);
+  return `Twice a month on the ${ordinal(first)} and ${ordinal(second)}`;
+}
+
+/** "2026-01-05" -> "5 Jan". */
+export function shortDay(day: string): string {
+  return `${Number(day.slice(8))} ${monthName(day)}`;
 }
 
 function spentLessMilestone(transactions: Transaction[], today: string): Milestone[] {

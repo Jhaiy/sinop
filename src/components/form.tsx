@@ -2,7 +2,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 
-import { Txt } from './parts';
+import { DeleteButton, Txt } from './parts';
 import { Button } from './ui/button';
 
 /** Back to where the form was opened from, or Home when it was opened directly. */
@@ -35,13 +35,21 @@ export function FormError({ message }: { message: string }) {
   );
 }
 
-export function FormButtons({ saveLabel, onSave }: { saveLabel: string; onSave: () => void }) {
+export function FormButtons({ saveLabel, onSave, deleteLabel, onDelete, soft }: {
+  saveLabel: string;
+  onSave: () => void;
+  deleteLabel?: string;
+  onDelete?: () => void;
+  /** The add, goal and category forms draw a grey save button on a filled Cancel. */
+  soft?: boolean;
+}) {
   return (
     <>
-      <Button variant="outline" className="flex-1" onPress={leaveForm}>
+      {onDelete && <DeleteButton label={deleteLabel!} onDelete={onDelete} />}
+      <Button variant="outline" fill={soft ? 'muted' : undefined} className="min-h-[52px] flex-1" onPress={leaveForm}>
         Cancel
       </Button>
-      <Button className="flex-[2]" onPress={onSave}>
+      <Button variant={soft ? 'soft' : 'default'} className="min-h-[52px] flex-[2]" onPress={onSave}>
         {saveLabel}
       </Button>
     </>

@@ -8,11 +8,11 @@ import { useThemeColors } from "@/components/ui/theme-provider";
 // doesn't honor `px-*` reliably, so keeping padding on the View gives a
 // consistent inset with or without icons, under both NativeWind and Uniwind.
 const inputVariants = cva(
-  "flex-row items-center rounded-md border py-2",
+  "flex-row items-center rounded-xl border py-2",
   {
     variants: {
       variant: {
-        default: "border-input bg-background",
+        default: "border-input bg-muted",
         ghost: "border-transparent bg-transparent",
       },
       size: {

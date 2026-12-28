@@ -1,5 +1,6 @@
 import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 
+import { setAmountsShown } from '@/lib/privacy';
 import { addDays, toDateKey } from '@/lib/finance';
 import { addGoal, addTransaction, saveBudget, saveSettings } from '@/lib/store';
 
@@ -18,6 +19,7 @@ const income = (amountCents: number, note: string) =>
   addTransaction({ kind: 'income', amountCents, categoryId: 'salary', date: daysAgo(0), note });
 
 beforeEach(() => {
+  setAmountsShown(true);
   jest.spyOn(console, 'log').mockImplementation(() => {});
   storage.clear();
   // A write through the store drops its cached copy of the previous test's data.
@@ -121,7 +123,7 @@ describe('Budgets', () => {
     await press('Bills');
     await type('Monthly limit', '120');
     await press('Save budget');
-    expect(saved('budgets')).toEqual([{ categoryId: 'bills', limitCents: 12000 }]);
+    expect(saved('budgets')).toEqual([{ categoryId: 'bills', limitCents: 12000, warnPercent: 90 }]);
     expect(screen.getByText('S$ 0 / S$ 120')).toBeTruthy();
   });
 });
@@ -138,6 +140,6 @@ describe('Profile', () => {
   it('opens categories', async () => {
     await openAt('/profile');
     await press('Categories');
-    expect(screen).toHavePathname('/category');
+    expect(screen).toHavePathname('/categories');
   });
 });

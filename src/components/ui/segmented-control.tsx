@@ -91,7 +91,7 @@ export function SegmentedControl<T extends string | number = string>({
               numberOfLines={1}
               style={{
                 fontSize: 14,
-                fontWeight: "500",
+                fontFamily: "Geist_500Medium",
                 color: disabled ? disabledFg : active ? activeFg : inactiveFg,
               }}
             >

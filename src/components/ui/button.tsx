@@ -6,11 +6,13 @@ import { Txt } from "@/components/parts";
 import { useThemeColors } from "@/components/ui/theme-provider";
 
 const buttonVariants = cva(
-  "flex-row items-center justify-center rounded-md min-h-12 min-w-12",
+  "flex-row items-center justify-center rounded-xl min-h-12 min-w-12",
   {
     variants: {
       variant: {
         default: "bg-primary",
+        // The grey save button of the add, goal and category forms.
+        soft: "bg-accent",
         secondary: "bg-secondary",
         outline: "border border-input bg-transparent",
         ghost: "bg-transparent",
@@ -28,10 +30,11 @@ const buttonVariants = cva(
   }
 );
 
-const buttonTextVariants = cva("text-center font-medium", {
+const buttonTextVariants = cva("text-center", {
   variants: {
     variant: {
       default: "text-primary-foreground",
+      soft: "text-accent-foreground",
       secondary: "text-secondary-foreground",
       outline: "text-foreground",
       ghost: "text-foreground",
@@ -52,9 +55,12 @@ export interface ButtonProps
   icon?: React.ReactNode;
   iconAfter?: React.ReactNode;
   loading?: boolean;
+  /** A grey background, for the outline variant. */
+  fill?: "muted";
+  dashed?: boolean;
 }
 
-export function Button({ variant, size, className, textClassName, children, icon, iconAfter, loading, disabled, ...props }: ButtonProps) {
+export function Button({ variant, size, className, textClassName, children, icon, iconAfter, loading, disabled, fill, dashed, ...props }: ButtonProps) {
   const isDisabled = disabled || loading;
   const colors = useThemeColors();
   const onFilledBg = variant === "default" || variant === "destructive";
@@ -62,7 +68,7 @@ export function Button({ variant, size, className, textClassName, children, icon
 
   return (
     <Pressable
-      className={cn(buttonVariants({ variant, size }), isDisabled && "opacity-50", "active:opacity-80", className)}
+      className={cn(buttonVariants({ variant, size }), fill && "bg-muted", dashed && "border-dashed", isDisabled && "opacity-50", "active:opacity-80", className)}
       accessibilityRole="button"
       accessible={true}
       disabled={isDisabled}

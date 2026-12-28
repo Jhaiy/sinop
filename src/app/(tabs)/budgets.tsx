@@ -1,62 +1,53 @@
-import { router } from 'expo-router';
-import { useState } from 'react';
-import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { Pencil } from 'lucide-react-native';
+import { View } from 'react-native';
 
-import { FormError } from '@/components/form';
-import { Bubble, Card, Field, ProgressBar, Screen, ScreenTitle, Txt } from '@/components/parts';
+import { GoalList } from '@/components/goal-list';
+import { PressableCard, ProgressBar, Screen, ScreenTitle, Txt } from '@/components/parts';
 import { Button } from '@/components/ui/button';
-import { RadialChart } from '@/components/ui/radial-chart';
+import { SegmentedControl } from '@/components/ui/segmented-control';
+import Svg, { Circle } from 'react-native-svg';
 import { useThemeColors } from '@/components/ui/theme-provider';
-import { budgetStatus, currencySymbol, formatMoney, leftToSpend, toCents, toDateKey } from '@/lib/finance';
-import { saveBudget, useSavedData } from '@/lib/store';
-import { showToast } from '@/lib/toast';
+import { TourTarget } from '@/components/tour';
+import { budgetStatus, formatMoney, leftToSpend, toDateKey } from '@/lib/finance';
+import { useSavedData } from '@/lib/store';
 
-/** The "New budget" sheet. Saving an existing category replaces its limit. */
-function BudgetSheet({ onClose }: { onClose: () => void }) {
-  const { settings, categories } = useSavedData();
-  const options = categories.filter((c) => c.kind === 'expense');
-  const [categoryId, setCategoryId] = useState(options[0]?.id ?? '');
-  const [limit, setLimit] = useState('');
-  const [error, setError] = useState('');
+type Tab = 'budgets' | 'goals';
+const TABS: { value: Tab; label: string }[] = [
+  { value: 'budgets', label: 'Budgets' },
+  { value: 'goals', label: 'Goals' },
+];
 
-  function submit() {
-    try {
-      saveBudget({ categoryId, limitCents: toCents(limit) });
-      showToast({ state: 'success', title: 'Budget saved', description: options.find((c) => c.id === categoryId)?.name });
-      onClose();
-    } catch (problem) {
-      console.error('[budgets] save failed:', (problem as Error).message);
-      setError((problem as Error).message);
-    }
-  }
-
+/** How much of all budgets together is used. */
+function UsedRing({ percent }: { percent: number }) {
+  const colors = useThemeColors();
+  const around = 2 * Math.PI * 35;
   return (
-    <Modal transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable className="flex-1 bg-black/50" accessibilityLabel="Close budget sheet" onPress={onClose} />
-      <ScrollView className="max-h-[75%] grow-0 rounded-t-3xl bg-background" contentContainerClassName="gap-3 p-4" keyboardShouldPersistTaps="handled">
-        <Txt weight="700" className="text-lg">
-          New budget
-        </Txt>
-        <View className="flex-row flex-wrap">
-          {options.map((c) => (
-            <Bubble key={c.id} label={c.name} icon={c.icon} selected={c.id === categoryId} onPress={() => setCategoryId(c.id)} />
-          ))}
-        </View>
-        <Field label="Monthly limit" suffix={currencySymbol(settings.currency)} keyboardType="decimal-pad" placeholder="0" maxLength={12} value={limit} onChangeText={setLimit} />
-        <FormError message={error} />
-        <Button onPress={submit}>Save budget</Button>
-      </ScrollView>
-    </Modal>
+    <View className="h-[84px] w-[84px] items-center justify-center" accessible accessibilityLabel={`${percent}% of total budget used`}>
+      <Svg width={84} height={84} style={{ position: 'absolute' }}>
+        <Circle cx={42} cy={42} r={35} fill="none" stroke={colors.border} strokeWidth={10} />
+        <Circle
+          cx={42}
+          cy={42}
+          r={35}
+          fill="none"
+          stroke={colors.green}
+          strokeWidth={10}
+          strokeLinecap="round"
+          strokeDasharray={`${(Math.min(percent, 100) / 100) * around} ${around}`}
+          transform="rotate(-90 42 42)"
+        />
+      </Svg>
+      <Txt weight="600" className="text-sm">{`${percent}%`}</Txt>
+    </View>
   );
 }
 
-export default function BudgetsScreen() {
+function BudgetList() {
   const { settings, categories, budgets, transactions } = useSavedData();
   const colors = useThemeColors();
-  const [adding, setAdding] = useState(false);
   const month = toDateKey(new Date()).slice(0, 7);
   const money = (cents: number) => formatMoney(cents, settings.currency);
-  const shades = [colors.foreground, colors.accent, colors.mutedForeground, colors.border];
 
   const rows = budgets.map((budget) => ({
     budget,
@@ -64,27 +55,38 @@ export default function BudgetsScreen() {
     ...budgetStatus(budget, transactions, month),
   }));
 
+  const limitTotal = rows.reduce((total, row) => total + row.budget.limitCents, 0);
+  const spentTotal = rows.reduce((total, row) => total + row.spentCents, 0);
+
   return (
-    <Screen>
-      <ScreenTitle title="Budgets" />
-      <Card>
-        <Txt className="text-sm text-muted-foreground">Left to spend this month</Txt>
-        <Txt weight="700" className="text-3xl" testID="left-to-spend">
-          {money(leftToSpend(settings.monthlyLimitCents, budgets, transactions, month))}
-        </Txt>
-        {rows.length > 0 && (
-          <RadialChart
-            height={160}
-            data={rows.slice(0, shades.length).map((row, i) => ({ value: Math.min(row.spentCents, row.budget.limitCents), maxValue: row.budget.limitCents, color: shades[i] }))}
-          />
-        )}
-      </Card>
+    <>
+      <TourTarget id="plans.left">
+        <PressableCard
+          chart
+          accessibilityLabel="Edit left to spend this month"
+          className="flex-row items-center justify-between gap-3 py-3.5"
+          onPress={() => router.push('/amount?kind=left')}>
+          <View className="flex-1">
+            <View className="flex-row items-center gap-2">
+              <Txt className="text-[13px] text-muted-foreground">Left to spend this month</Txt>
+              <Pencil color={colors.mutedForeground} size={16} />
+            </View>
+            <Txt weight="700" className="text-[28px]" testID="left-to-spend" numberOfLines={1} adjustsFontSizeToFit>
+              {money(leftToSpend(settings.monthlyLimitCents, budgets, transactions, month))}
+            </Txt>
+          </View>
+          {limitTotal > 0 && <UsedRing percent={Math.round((spentTotal / limitTotal) * 100)} />}
+        </PressableCard>
+      </TourTarget>
 
       {!rows.length && <Txt className="text-muted-foreground">No budgets yet.</Txt>}
       {rows.map((row) => (
-        <Card key={row.budget.categoryId}>
+        <PressableCard
+          key={row.budget.categoryId}
+          accessibilityLabel={`Edit ${row.name} budget`}
+          onPress={() => router.push(`/budget?category=${row.budget.categoryId}`)}>
           <View className="flex-row items-center gap-2">
-            <Txt weight="600">{row.name}</Txt>
+            <Txt className="text-[15px]">{row.name}</Txt>
             {row.nearLimit && (
               <View className="rounded-full bg-primary px-2 py-0.5">
                 <Txt weight="600" className="text-xs text-primary-foreground">
@@ -92,21 +94,32 @@ export default function BudgetsScreen() {
                 </Txt>
               </View>
             )}
-            <Txt className="flex-1 text-right text-sm text-muted-foreground">{`${money(row.spentCents)} / ${money(row.budget.limitCents)}`}</Txt>
+            <Txt className="flex-1 text-right text-[15px] text-muted-foreground">{`${money(row.spentCents)} / ${money(row.budget.limitCents)}`}</Txt>
+            <Pencil color={colors.mutedForeground} size={14} />
           </View>
-          <ProgressBar percent={row.percent} />
-        </Card>
+          <ProgressBar percent={row.percent} tall color={row.nearLimit ? colors.destructive : undefined} />
+        </PressableCard>
       ))}
 
-      <View className="flex-row gap-2">
-        <Button className="flex-1" onPress={() => setAdding(true)}>
+      <TourTarget id="plans.new">
+        <Button variant="outline" fill="muted" dashed onPress={() => router.push('/budget')}>
           + New budget
         </Button>
-        <Button variant="outline" className="flex-1" onPress={() => router.push('/goal')}>
-          + New goal
-        </Button>
-      </View>
-      {adding && <BudgetSheet onClose={() => setAdding(false)} />}
+      </TourTarget>
+    </>
+  );
+}
+
+/** The Plans tab: monthly budgets and savings goals. */
+export default function PlansScreen() {
+  const { tab = 'budgets' } = useLocalSearchParams<{ tab?: Tab }>();
+  return (
+    <Screen>
+      <ScreenTitle title="Plans" />
+      <TourTarget id="plans.tabs">
+        <SegmentedControl<Tab> options={TABS} value={tab} onValueChange={(next) => router.setParams({ tab: next })} />
+      </TourTarget>
+      {tab === 'goals' ? <GoalList /> : <BudgetList />}
     </Screen>
   );
 }
