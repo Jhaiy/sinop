@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Camera, ChevronRight } from 'lucide-react-native';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 
 import { FormError } from '@/components/form';
 import { Card, ProfilePicture, Screen, ScreenTitle, ThemeToggle, Txt } from '@/components/parts';
@@ -79,22 +79,28 @@ export default function ProfileScreen() {
           <Row label="Automations" onPress={() => router.push('/automations')} />
         </View>
       </TourTarget>
-      <Card className="flex-row items-center justify-between">
-        <View className="flex-1">
-          <Txt weight="600">Notifications</Txt>
-          <Txt className="text-sm text-muted-foreground">Daily reminder at 8 pm</Txt>
-        </View>
-        <Switch accessibilityLabel="Daily reminder" value={settings.remind} onValueChange={(on) => void setReminder(on).then(setProblem)} />
-      </Card>
+      {Platform.OS !== 'web' && (
+        <Card className="flex-row items-center justify-between">
+          <View className="flex-1">
+            <Txt weight="600">Notifications</Txt>
+            <Txt className="text-sm text-muted-foreground">Daily reminder at 8 pm</Txt>
+          </View>
+          <Switch accessibilityLabel="Daily reminder" value={settings.remind} onValueChange={(on) => void setReminder(on).then(setProblem)} />
+        </Card>
+      )}
       <TourTarget id="profile.export">
         <Row label="Export data" onPress={() => void exportData()} />
       </TourTarget>
-      <Row label="Backup folder" value={settings.backupDir ? 'On' : 'Off'} onPress={() => void backUp()} />
-      <Txt className="text-xs text-muted-foreground">
-        {settings.backupDir
-          ? 'Changes are copied to your folder. After reinstalling, choose it again to get your data back.'
-          : 'Uninstalling deletes your data. Choose a folder to keep a copy that stays on your phone.'}
-      </Txt>
+      {Platform.OS !== 'web' && (
+        <>
+          <Row label="Backup folder" value={settings.backupDir ? 'On' : 'Off'} onPress={() => void backUp()} />
+          <Txt className="text-xs text-muted-foreground">
+            {settings.backupDir
+              ? 'Changes are copied to your folder. After reinstalling, choose it again to get your data back.'
+              : 'Uninstalling deletes your data. Choose a folder to keep a copy that stays on your phone.'}
+          </Txt>
+        </>
+      )}
       <FormError message={problem} />
     </Screen>
   );

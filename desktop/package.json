@@ -1,0 +1,39 @@
+{
+  "name": "sinop-desktop",
+  "productName": "Sinop",
+  "version": "0.1.0",
+  "description": "Sinop for Mac",
+  "author": "jhaydevs-team",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "web": "cd .. && setup-skia-web public && expo export --platform web --output-dir desktop/web --clear",
+    "start": "electron .",
+    "dist": "electron-builder --mac --publish never"
+  },
+  "build": {
+    "appId": "com.sinop.app",
+    "files": [
+      "main.js",
+      "web/**"
+    ],
+    "mac": {
+      "category": "public.app-category.finance",
+      "icon": "../assets/images/icon.png",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ]
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  }
+}

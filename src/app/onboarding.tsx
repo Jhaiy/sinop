@@ -1,6 +1,6 @@
 import { ArrowRight, Camera, Check, Coffee, Receipt, Target, TrendingUp } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { Pressable, View, type ViewStyle } from 'react-native';
+import { Platform, Pressable, View, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
 
 import { Bubble, Card, Choice, CurrencyList, Field, ProfilePicture, Screen, Txt } from '@/components/parts';
@@ -203,14 +203,18 @@ export default function Onboarding() {
         <Choice label="Light" selected={settings.theme === 'light'} onPress={() => saveSettings({ theme: 'light' })} />
         <Choice label="Dark" selected={settings.theme === 'dark'} onPress={() => saveSettings({ theme: 'dark' })} />
       </View>
-      <Card className="flex-row items-center justify-between">
-        <View className="flex-1">
-          <Txt weight="600">Daily reminder</Txt>
-          <Txt className="text-sm text-muted-foreground">A nudge to log your spending</Txt>
-        </View>
-        <Switch accessibilityLabel="Daily reminder" value={settings.remind} onValueChange={(on) => void setReminder(on).then(setReminderProblem)} />
-      </Card>
-      <FormError message={reminderProblem} />
+      {Platform.OS !== 'web' && (
+        <>
+          <Card className="flex-row items-center justify-between">
+            <View className="flex-1">
+              <Txt weight="600">Daily reminder</Txt>
+              <Txt className="text-sm text-muted-foreground">A nudge to log your spending</Txt>
+            </View>
+            <Switch accessibilityLabel="Daily reminder" value={settings.remind} onValueChange={(on) => void setReminder(on).then(setReminderProblem)} />
+          </Card>
+          <FormError message={reminderProblem} />
+        </>
+      )}
     </View>,
 
     <View key="income" className="gap-4">
@@ -316,7 +320,7 @@ export default function Onboarding() {
         ))}
       </View>
       {steps[step]}
-      {step === 0 && (
+      {step === 0 && Platform.OS !== 'web' && (
         <>
           <FormError message={restoreProblem} />
           <Pressable accessibilityRole="button" className="min-h-11 items-center justify-center" onPress={() => void restore()}>

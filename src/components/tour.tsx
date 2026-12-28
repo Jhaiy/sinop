@@ -2,7 +2,7 @@
 import { TourGuideOverlay, useTourGuide, type TourButtonProps } from '@wrack/react-native-tour-guide';
 import { useGlobalSearchParams, usePathname } from 'expo-router';
 import { useEffect } from 'react';
-import { useWindowDimensions, View, type ScrollView } from 'react-native';
+import { Platform, useWindowDimensions, View, type ScrollView } from 'react-native';
 
 import { SHOW_TOURS } from '@/lib/overrides';
 import { getSettings, saveSettings, useSavedData } from '@/lib/store';
@@ -40,7 +40,7 @@ const TOURS: Record<string, Step[]> = {
   '/profile': [
     { target: 'profile.accounts', title: 'Accounts', text: 'Add, change or delete your cards and e-wallets.' },
     { target: 'profile.categories', title: 'Categories and automations', text: 'Make your own categories, and have regular income added for you under Automations.' },
-    { target: 'profile.export', title: 'Keep your data safe', text: 'Export a copy, or pick a backup folder so your data survives reinstalling.' },
+    { target: 'profile.export', title: 'Keep your data safe', text: Platform.OS === 'web' ? 'Export a copy of your data to keep it safe.' : 'Export a copy, or pick a backup folder so your data survives reinstalling.' },
   ],
   '/add': [
     { target: 'add.type', title: 'What are you adding?', text: 'An expense, income, or money towards a goal.' },

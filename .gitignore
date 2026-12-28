@@ -44,3 +44,8 @@ example
 # @generated expo skills start
 .claude/skills/expo-sqlite
 # @generated expo skills end
+
+# Mac app build
+/desktop/web/
+/desktop/dist/
+/public/canvaskit.wasm

@@ -1,0 +1,27 @@
+name: Mac app, experimental (v*.*.*-alpha_mac-exp)
+on:
+  push:
+    tags:
+      - 'v*.*.*-alpha_mac-exp'
+jobs:
+  # The Mac app, signed without an Apple developer account.
+  build_mac:
+    name: Build Mac app (.dmg)
+    runs_on: macos-medium
+    steps:
+      - uses: eas/checkout
+      - uses: eas/install_node_modules
+      - name: Install the desktop tools
+        working_directory: desktop
+        run: npm ci
+      - name: Build the web app
+        working_directory: desktop
+        run: npm run web
+      - name: Package for Intel and Apple Silicon
+        working_directory: desktop
+        run: npm run dist
+      - uses: eas/upload_artifact
+        with:
+          type: other
+          name: Sinop-mac
+          path: desktop/dist/*.dmg
